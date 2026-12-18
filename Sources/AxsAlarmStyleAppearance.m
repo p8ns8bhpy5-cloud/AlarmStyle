@@ -259,7 +259,7 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
 
         CGFloat hostW = CGRectGetWidth(host.bounds);
         CGFloat hostH = CGRectGetHeight(host.bounds);
-        CGFloat sideInset = 18.0;
+        CGFloat sideInset = 16.0;
         CGFloat buttonW = hostW - sideInset * 2.0;
         CGFloat buttonH = 86.0;
         CGFloat gap = 14.0;
