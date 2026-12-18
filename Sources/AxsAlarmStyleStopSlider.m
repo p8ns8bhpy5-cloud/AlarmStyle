@@ -34,7 +34,7 @@
 
 - (void)axs_alarmstyle_buildSubviews {
     _slotView = [[UIView alloc] init];
-    _slotView.backgroundColor = [UIColor colorWithRed:0.145 green:0.145 blue:0.150 alpha:1.0];
+    _slotView.backgroundColor = [UIColor colorWithRed:0.180 green:0.180 blue:0.185 alpha:1.0];
     _slotView.userInteractionEnabled = NO;
     [self addSubview:_slotView];
 
@@ -254,6 +254,8 @@
     _gripHolder.frame = [self axs_alarmstyle_gripFrameForX:x];
 
     CGFloat progress = _maxTravel > 0 ? (x - inset) / _maxTravel : 0.0;
+    // 顶部暖棕柔光随滑动进度同步变暗，拉到终点时完全看不见；回弹后恢复。
+    _gripTopGlow.opacity = MAX(0.0, 1.0 - progress);
     // 滑块内“滑动以停止”提示文字全程常显，不随拖动淡出；仅上方胶囊与标题行由 onDrag 回调淡出。
     if (self.axs_alarmstyle_onDrag) self.axs_alarmstyle_onDrag(progress);
 
@@ -273,6 +275,7 @@
         self.gripHolder.frame = [self axs_alarmstyle_gripFrameForX:inset];
         self.titleLabel.alpha = 1.0;
         self.titleHighlight.alpha = 1.0;
+        self.gripTopGlow.opacity = 1.0;
     } completion:^(BOOL finished) {
         [self axs_alarmstyle_setPressed:NO];
         if (self.axs_alarmstyle_onDrag) self.axs_alarmstyle_onDrag(0.0);
@@ -282,6 +285,7 @@
 
 - (void)axs_alarmstyle_complete {
     _fired = YES;
+    _gripTopGlow.opacity = 0.0;
     [self axs_alarmstyle_setPressed:NO];
     CGFloat inset = [self axs_alarmstyle_gripInset];
     CGFloat endX = inset + _maxTravel;
