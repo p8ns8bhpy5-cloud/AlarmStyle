@@ -153,6 +153,7 @@ static AxsAlarmStyleActionButton *axs_alarmstyle_buildAction(UIButton *native,
         }
     };
     [host addSubview:button];
+    [host bringSubviewToFront:button];
     return button;
 }
 
@@ -307,6 +308,10 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
                                             buttonW, buttonH);
             gActiveButton = axs_alarmstyle_buildAction(
                 activeNative, activeTitle, axsOrange, activeFrame, host);
+            axs_alarmstyle_log(@"[APPEAR] active btn bg=%@ alpha=%.2f frame=%@ nativeHidden=%d nativeBg=%@ nativeFrame=%@",
+                gActiveButton.backgroundColor.description, gActiveButton.alpha,
+                NSStringFromCGRect(gActiveButton.frame), activeNative.hidden,
+                activeNative.backgroundColor.description, NSStringFromCGRect(activeNative.frame));
         }
 
         // 标题行（图标 + 闹钟/计时器）置于主动作胶囊上方约 8pt；隐藏原生标题标签。

@@ -1,8 +1,10 @@
 #import "AxsAlarmStyleStopSlider.h"
 #import <QuartzCore/QuartzCore.h>
+#import "AxsAlarmStyleLog.h"
 
 @interface AxsAlarmStyleStopSlider ()
 @property (nonatomic, strong) UIView *slotView;
+@property (nonatomic, strong) UIView *gripHolder;
 @property (nonatomic, strong) UIView *gripView;
 @property (nonatomic, strong) CAGradientLayer *gripGradient;
 @property (nonatomic, strong) CAGradientLayer *gripTopGlow;
@@ -36,13 +38,19 @@
     _slotView.userInteractionEnabled = NO;
     [self addSubview:_slotView];
 
+    // gripHolder 只负责位置平移（无 transform），gripView 负责圆形外观与按压缩放，
+    // 两层分离：拖动逐帧改 holder.frame，不会把缩放 transform 反解进 bounds 造成变形。
+    _gripHolder = [[UIView alloc] init];
+    _gripHolder.userInteractionEnabled = NO;
+    [self addSubview:_gripHolder];
+
     _gripView = [[UIView alloc] init];
     _gripView.backgroundColor = [UIColor clearColor];
     _gripView.clipsToBounds = YES;
     // 细外圈描边。
     _gripView.layer.borderWidth = 1.0;
     _gripView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.10].CGColor;
-    [self addSubview:_gripView];
+    [_gripHolder addSubview:_gripView];
 
     // 圆底径向渐变：中心偏亮深灰，向四周过渡到近黑（对照参考图纯底圆）。
     _gripGradient = [CAGradientLayer layer];
@@ -103,8 +111,8 @@
 }
 
 - (CGFloat)axs_alarmstyle_gripDiameter {
-    // 握钮直径为槽高的 0.64（原版松开态约 53pt / 槽 83pt），四周留白居中。
-    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.64);
+    // 握钮直径为槽高的 0.72（松开态约 60pt / 槽 83pt），四周留白居中；方块为圆内一体图标，随圆缩放。
+    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.72);
 }
 
 - (CGFloat)axs_alarmstyle_gripInset {
@@ -122,7 +130,8 @@
     _slotView.layer.cornerRadius = h / 2.0;
 
     CGFloat inset = [self axs_alarmstyle_gripInset];
-    _gripView.frame = CGRectMake(inset, (h - d) / 2.0, d, d);
+    _gripHolder.frame = CGRectMake(inset, (h - d) / 2.0, d, d);
+    _gripView.frame = _gripHolder.bounds;
     _gripView.layer.cornerRadius = d / 2.0;
 
     _gripGradient.frame = _gripView.bounds;
@@ -143,7 +152,18 @@
 
     _maxTravel = MAX(0.0, w - d - inset * 2.0);
     if (!_fired) {
-        _gripView.frame = [self axs_alarmstyle_gripFrameForX:inset];
+        _gripHolder.frame = [self axs_alarmstyle_gripFrameForX:inset];
+    }
+
+    static BOOL axsLoggedGeometry = NO;
+    if (!axsLoggedGeometry) {
+        axsLoggedGeometry = YES;
+        axs_alarmstyle_log(@"[SLIDER] bounds=%@ d=%.1f holder=%@ grip=%@ gripBounds=%@ square=%@",
+            NSStringFromCGRect(self.bounds), d,
+            NSStringFromCGRect(_gripHolder.frame),
+            NSStringFromCGRect(_gripView.frame),
+            NSStringFromCGRect(_gripView.bounds),
+            NSStringFromCGRect(_squareView.frame));
     }
 }
 
@@ -213,7 +233,7 @@
     CGFloat inset = [self axs_alarmstyle_gripInset];
 
     if (pan.state == UIGestureRecognizerStateBegan) {
-        _startGripX = CGRectGetMinX(_gripView.frame);
+        _startGripX = CGRectGetMinX(_gripHolder.frame);
         // 拖动开始即保持按压放大，防止 touch cancel 把状态回弹。
         [self axs_alarmstyle_setPressed:YES];
     }
@@ -222,7 +242,7 @@
     CGFloat x = _startGripX + tx;
     x = MAX(inset, MIN(inset + _maxTravel, x));
 
-    _gripView.frame = [self axs_alarmstyle_gripFrameForX:x];
+    _gripHolder.frame = [self axs_alarmstyle_gripFrameForX:x];
 
     CGFloat progress = _maxTravel > 0 ? (x - inset) / _maxTravel : 0.0;
     CGFloat fade = MAX(0.0, 1.0 - progress * 1.6);
@@ -243,7 +263,7 @@
 - (void)axs_alarmstyle_animateBack {
     CGFloat inset = [self axs_alarmstyle_gripInset];
     [UIView animateWithDuration:0.25 delay:0.0 options:UIViewAnimationOptionCurveEaseOut animations:^{
-        self.gripView.frame = [self axs_alarmstyle_gripFrameForX:inset];
+        self.gripHolder.frame = [self axs_alarmstyle_gripFrameForX:inset];
         self.titleLabel.alpha = 1.0;
         self.titleHighlight.alpha = 1.0;
     } completion:^(BOOL finished) {
@@ -260,7 +280,7 @@
     CGFloat endX = inset + _maxTravel;
     [_highlightMask removeAllAnimations];
     [UIView animateWithDuration:0.22 delay:0.0 options:UIViewAnimationOptionCurveEaseOut animations:^{
-        self.gripView.frame = [self axs_alarmstyle_gripFrameForX:endX];
+        self.gripHolder.frame = [self axs_alarmstyle_gripFrameForX:endX];
         self.titleLabel.alpha = 0.0;
         self.titleHighlight.alpha = 0.0;
     } completion:^(BOOL finished) {
