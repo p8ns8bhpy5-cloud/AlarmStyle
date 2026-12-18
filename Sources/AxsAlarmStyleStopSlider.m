@@ -5,6 +5,7 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
 
 @interface AxsAlarmStyleStopSlider ()
 @property (nonatomic, strong) UIView *slotView;
+@property (nonatomic, strong) UIView *haloView;
 @property (nonatomic, strong) UIView *gripView;
 @property (nonatomic, strong) CAGradientLayer *gripGradient;
 @property (nonatomic, strong) CAShapeLayer *gripArc;
@@ -16,6 +17,7 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
 @property (nonatomic, assign) CGFloat startGripX;
 @property (nonatomic, assign) CGFloat maxTravel;
 @property (nonatomic, assign) BOOL fired;
+@property (nonatomic, assign) BOOL pressed;
 @end
 
 @implementation AxsAlarmStyleStopSlider
@@ -38,6 +40,13 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
     _slotView.userInteractionEnabled = NO;
     [self addSubview:_slotView];
 
+    // 按压态外圈光晕：比握钮略大一圈，按下时淡显，托在握钮下层。
+    _haloView = [[UIView alloc] init];
+    _haloView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.14];
+    _haloView.alpha = 0.0;
+    _haloView.userInteractionEnabled = NO;
+    [self addSubview:_haloView];
+
     _gripView = [[UIView alloc] init];
     _gripView.backgroundColor = [UIColor clearColor];
     _gripView.clipsToBounds = YES;
@@ -58,13 +67,17 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
     [_gripView.layer addSublayer:_gripGradient];
 
     // 顶部金黄高光弧线（上方橙色胶囊投下的反光），只在顶部一段，不做整圈填充/描边。
+    // 注意：CAShapeLayer 默认 fillColor 为黑色不透明，必须显式置透明，否则圆弧闭合后
+    // 上半圆被填黑（壁纸背景下暴露为黑色半圆）。
     _gripArcGlow = [CAShapeLayer layer];
+    _gripArcGlow.fillColor = [UIColor clearColor].CGColor;
     _gripArcGlow.strokeColor = [UIColor colorWithRed:1.0 green:0.70 blue:0.35 alpha:0.28].CGColor;
     _gripArcGlow.lineWidth = 7.0;
     _gripArcGlow.lineCap = kCALineCapRound;
     [_gripView.layer addSublayer:_gripArcGlow];
 
     _gripArc = [CAShapeLayer layer];
+    _gripArc.fillColor = [UIColor clearColor].CGColor;
     _gripArc.strokeColor = [UIColor colorWithRed:1.0 green:0.74 blue:0.42 alpha:0.95].CGColor;
     _gripArc.lineWidth = 3.0;
     _gripArc.lineCap = kCALineCapRound;
@@ -135,6 +148,11 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
     CGFloat inset = kAxsGripInset;
     _gripView.frame = CGRectMake(inset, (h - d) / 2.0, d, d);
     _gripView.layer.cornerRadius = d / 2.0;
+
+    CGFloat haloPad = 4.0;
+    _haloView.frame = CGRectMake(inset - haloPad, (h - d) / 2.0 - haloPad,
+                                 d + haloPad * 2.0, d + haloPad * 2.0);
+    _haloView.layer.cornerRadius = (d + haloPad * 2.0) / 2.0;
     _gripGradient.frame = _gripView.bounds;
     _gripGradient.cornerRadius = d / 2.0;
     [self axs_alarmstyle_layoutArcs:d];
@@ -172,6 +190,38 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
     anim.repeatCount = HUGE_VALF;
     anim.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
     [_highlightMask addAnimation:anim forKey:@"axs_shimmer"];
+}
+
+// 按压态：握钮轻微放大，外圈光晕淡显；松开回弹。
+- (void)axs_alarmstyle_setPressed:(BOOL)pressed {
+    if (_pressed == pressed) return;
+    _pressed = pressed;
+    [UIView animateWithDuration:0.15 delay:0.0 options:UIViewAnimationOptionCurveEaseOut animations:^{
+        if (pressed) {
+            self.gripView.transform = CGAffineTransformMakeScale(1.05, 1.05);
+            self.haloView.alpha = 1.0;
+            self.haloView.transform = CGAffineTransformMakeScale(1.06, 1.06);
+        } else {
+            self.gripView.transform = CGAffineTransformIdentity;
+            self.haloView.alpha = 0.0;
+            self.haloView.transform = CGAffineTransformIdentity;
+        }
+    } completion:nil];
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (!_fired) [self axs_alarmstyle_setPressed:YES];
+    [super touchesBegan:touches withEvent:event];
+}
+
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    [self axs_alarmstyle_setPressed:NO];
+    [super touchesEnded:touches withEvent:event];
+}
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    [self axs_alarmstyle_setPressed:NO];
+    [super touchesCancelled:touches withEvent:event];
 }
 
 - (CGRect)axs_alarmstyle_gripFrameForX:(CGFloat)x {
@@ -222,6 +272,7 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
 
 - (void)axs_alarmstyle_complete {
     _fired = YES;
+    [self axs_alarmstyle_setPressed:NO];
     CGFloat inset = kAxsGripInset;
     CGFloat endX = inset + _maxTravel;
     [_highlightMask removeAllAnimations];
