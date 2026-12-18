@@ -245,9 +245,7 @@
     _gripHolder.frame = [self axs_alarmstyle_gripFrameForX:x];
 
     CGFloat progress = _maxTravel > 0 ? (x - inset) / _maxTravel : 0.0;
-    CGFloat fade = MAX(0.0, 1.0 - progress);
-    _titleLabel.alpha = fade;
-    _titleHighlight.alpha = fade;
+    // 滑块内“滑动以停止”提示文字全程常显，不随拖动淡出；仅上方胶囊与标题行由 onDrag 回调淡出。
     if (self.axs_alarmstyle_onDrag) self.axs_alarmstyle_onDrag(progress);
 
     if (pan.state == UIGestureRecognizerStateEnded ||
@@ -281,8 +279,6 @@
     [_highlightMask removeAllAnimations];
     [UIView animateWithDuration:0.22 delay:0.0 options:UIViewAnimationOptionCurveEaseOut animations:^{
         self.gripHolder.frame = [self axs_alarmstyle_gripFrameForX:endX];
-        self.titleLabel.alpha = 0.0;
-        self.titleHighlight.alpha = 0.0;
     } completion:^(BOOL finished) {
         if (self.axs_alarmstyle_onDrag) self.axs_alarmstyle_onDrag(1.0);
         if (self.axs_alarmstyle_onStop) {
