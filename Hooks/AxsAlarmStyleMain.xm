@@ -21,7 +21,7 @@
 // respring 后若该文件存在而 AlarmStyle.log 缺失，说明已注入但日志写入异常；
 // 两者都没有，则说明 dylib 未被注入（目录/过滤器问题）。
 // 构建版本：写进 [CTOR] 日志，真机凭此确认加载的是最新 dylib。
-#define AXS_ALARMSTYLE_BUILD @"v28"
+#define AXS_ALARMSTYLE_BUILD @"v29"
 
 static void axs_alarmstyle_touchCtorMarker(void) {
     FILE *m = fopen("/var/mobile/Library/AlarmStyle.ctor", "w");
