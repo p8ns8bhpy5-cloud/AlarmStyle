@@ -1,8 +1,3 @@
-DEBUG = 0
-FINALPACKAGE = 1
-
-ARCHS = arm64 arm64e
-
 include AxsAlarmStyleBuild.mk
 include $(THEOS)/makefiles/common.mk
 

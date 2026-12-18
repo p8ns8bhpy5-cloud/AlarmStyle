@@ -300,9 +300,4 @@
     }];
 }
 
-- (void)axs_alarmstyle_reset {
-    _fired = NO;
-    [self axs_alarmstyle_animateBack];
-}
-
 @end

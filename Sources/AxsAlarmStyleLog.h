@@ -8,9 +8,8 @@ extern "C" {
 
 NS_ASSUME_NONNULL_BEGIN
 
-// 诊断阶段始终落盘；路径见 axs_alarmstyle_logPath()。
+// 始终落盘到 /var/mobile/Library/AlarmStyle.log。
 void axs_alarmstyle_log(NSString * _Nullable format, ...) NS_FORMAT_FUNCTION(1, 2);
-NSString *axs_alarmstyle_logPath(void);
 
 NS_ASSUME_NONNULL_END
 

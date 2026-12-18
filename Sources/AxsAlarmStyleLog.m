@@ -2,10 +2,6 @@
 
 static NSString *const kAXSLogPath = @"/var/mobile/Library/AlarmStyle.log";
 
-NSString *axs_alarmstyle_logPath(void) {
-    return kAXSLogPath;
-}
-
 static void axs_alarmstyle_appendLine(NSString *line) {
     @try {
         NSFileManager *fm = [NSFileManager defaultManager];

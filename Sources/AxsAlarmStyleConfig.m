@@ -1,5 +1,6 @@
 #import "AxsAlarmStyleConfig.h"
 #import "AxsAlarmStylePreferences.h"
+#import <CoreFoundation/CoreFoundation.h>
 
 @interface AxsAlarmStyleConfig ()
 @property (atomic, copy) NSDictionary *snapshot;
@@ -47,12 +48,8 @@ static void axs_alarmstyle_preferencesDidChange(CFNotificationCenterRef center, 
     });
 }
 
-- (id)axs_alarmstyle_valueForKey:(NSString *)key defaultValue:(id)defaultValue {
-    return self.snapshot[key] ?: defaultValue;
-}
-
 - (BOOL)axs_alarmstyle_isEnabled {
-    id value = [self axs_alarmstyle_valueForKey:@"enabled" defaultValue:@(YES)];
+    id value = self.snapshot[@"enabled"] ?: @(YES);
     return [value isKindOfClass:[NSNumber class]] ? [value boolValue] : YES;
 }
 

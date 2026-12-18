@@ -8,14 +8,6 @@
 #import <rootless.h>
 #endif
 
-static inline NSString *axs_alarmstyle_resourcePath(NSString *rootfsPath) {
-#ifdef THEOS_PACKAGE_SCHEME_ROOTHIDE
-    return jbroot(rootfsPath);
-#else
-    return ROOT_PATH_NS_VAR(rootfsPath);
-#endif
-}
-
 static inline NSString *axs_alarmstyle_preferencesPath(void) {
     NSString *path = @"/var/mobile/Library/Preferences/com.axs.alarmstyle.plist";
 #ifdef THEOS_PACKAGE_SCHEME_ROOTHIDE
