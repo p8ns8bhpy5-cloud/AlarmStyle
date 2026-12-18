@@ -259,12 +259,14 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
 
         CGFloat hostW = CGRectGetWidth(host.bounds);
         CGFloat hostH = CGRectGetHeight(host.bounds);
-        CGFloat sideInset = 19.0;
+        // 几何按 iOS26 真机截图口径（iPhone13 逻辑 320×693）：两侧边距 13pt，
+        // 胶囊高 82pt、滑块槽高 83pt，胶囊与槽间距 20pt，槽底距 50pt。
+        CGFloat sideInset = 13.0;
         CGFloat buttonW = hostW - sideInset * 2.0;
-        CGFloat buttonH = 61.0;   // 橙色胶囊高（对齐原版）
-        CGFloat slotH = 52.0;      // 滑块槽高（比胶囊略扁，对齐原版）
-        CGFloat gap = 14.0;
-        CGFloat bottomMargin = 72.0;
+        CGFloat buttonH = 82.0;   // 橙色胶囊高
+        CGFloat slotH = 83.0;      // 滑块槽高
+        CGFloat gap = 20.0;
+        CGFloat bottomMargin = 50.0;
 
         // 滑块（停止）贴底。
         CGRect sliderFrame = CGRectMake(sideInset,
@@ -283,16 +285,16 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
                 axs_alarmstyle_log(@"[APPEAR] stop trigger exception: %@ reason=%@", e.class, e.reason);
             }
         };
-        // 拖动滑杆时，上方“稍后提醒 / 重复”胶囊随进度变暗；回弹后恢复。
+        // 拖动滑杆时，上方“稍后提醒 / 重复”胶囊随进度线性淡出，到终点全暗不可见；回弹后恢复。
         slider.axs_alarmstyle_onDrag = ^(CGFloat progress) {
-            gActiveButton.alpha = 1.0 - progress * 0.55;
+            gActiveButton.alpha = MAX(0.0, 1.0 - progress);
         };
         [host addSubview:slider];
         gSlider = slider;
 
         // 主动作胶囊：稍后提醒（闹钟）/ 重复（计时器）互斥，统一橙色，置于滑块上方。
-        // 橙色对齐原版 iOS26 鲜橙（约 RGB 255,149,28），不用随环境漂移的 systemOrange。
-        UIColor *axsOrange = [UIColor colorWithRed:1.0 green:0.585 blue:0.11 alpha:1.0];
+        // 橙色对齐原版截图 RGB(247,148,61)，不用随环境漂移的 systemOrange。
+        UIColor *axsOrange = [UIColor colorWithRed:0.969 green:0.580 blue:0.239 alpha:1.0];
         UIButton *activeNative = snoozeButton ?: repeatButton;
         NSString *activeTitle = snoozeButton ? @"稍后提醒" : @"重复";
         if (activeNative) {

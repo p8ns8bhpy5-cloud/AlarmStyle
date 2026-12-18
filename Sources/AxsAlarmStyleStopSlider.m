@@ -1,8 +1,6 @@
 #import "AxsAlarmStyleStopSlider.h"
 #import <QuartzCore/QuartzCore.h>
 
-static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，上下左右一致）
-
 @interface AxsAlarmStyleStopSlider ()
 @property (nonatomic, strong) UIView *slotView;
 @property (nonatomic, strong) UIView *gripView;
@@ -82,34 +80,41 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
 
     _titleLabel = [[UILabel alloc] init];
     _titleLabel.text = @"滑动以停止";
-    _titleLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.62];
-    _titleLabel.font = [UIFont systemFontOfSize:19.0 weight:UIFontWeightRegular];
+    _titleLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.38];
+    _titleLabel.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightRegular];
     _titleLabel.textAlignment = NSTextAlignmentCenter;
     [self addSubview:_titleLabel];
 
-    // 扫光高亮层：同文字白色，用横向渐变 mask 做出一道从左向右循环扫过的高光（iOS7 解锁文字质感）。
+    // 扫光高亮层：同文字白色，用横向窄高光带 mask 做出一道从左向右循环扫过的光泽（iOS7 解锁文字质感）。
     _titleHighlight = [[UILabel alloc] init];
     _titleHighlight.text = _titleLabel.text;
     _titleHighlight.font = _titleLabel.font;
     _titleHighlight.textAlignment = NSTextAlignmentCenter;
-    _titleHighlight.textColor = [UIColor colorWithWhite:1.0 alpha:0.90];
+    _titleHighlight.textColor = [UIColor colorWithWhite:1.0 alpha:0.95];
     [self addSubview:_titleHighlight];
 
     _highlightMask = [CAGradientLayer layer];
     _highlightMask.colors = @[
         (id)[UIColor colorWithWhite:0.0 alpha:0.0].CGColor,
-        (id)[UIColor colorWithWhite:1.0 alpha:0.95].CGColor,
+        (id)[UIColor colorWithWhite:1.0 alpha:0.0].CGColor,
+        (id)[UIColor colorWithWhite:1.0 alpha:1.0].CGColor,
+        (id)[UIColor colorWithWhite:1.0 alpha:0.0].CGColor,
         (id)[UIColor colorWithWhite:0.0 alpha:0.0].CGColor,
     ];
-    _highlightMask.locations = @[@0.0, @0.5, @1.0];
+    _highlightMask.locations = @[@0.0, @0.30, @0.50, @0.70, @1.0];
     _highlightMask.startPoint = CGPointMake(0.0, 0.5);
     _highlightMask.endPoint = CGPointMake(1.0, 0.5);
     _titleHighlight.layer.mask = _highlightMask;
 }
 
 - (CGFloat)axs_alarmstyle_gripDiameter {
-    // 握钮直径贴近槽高，四周各留 3pt 间距。
-    return MAX(28.0, CGRectGetHeight(self.bounds) - kAxsGripInset * 2.0);
+    // 握钮直径为槽高的 0.64（原版松开态约 53pt / 槽 83pt），四周留白居中。
+    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.64);
+}
+
+- (CGFloat)axs_alarmstyle_gripInset {
+    CGFloat h = CGRectGetHeight(self.bounds);
+    return (h - [self axs_alarmstyle_gripDiameter]) / 2.0;
 }
 
 - (void)axs_alarmstyle_layoutArcs:(CGFloat)d {
@@ -138,7 +143,7 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
     _slotView.frame = self.bounds;
     _slotView.layer.cornerRadius = h / 2.0;
 
-    CGFloat inset = kAxsGripInset;
+    CGFloat inset = [self axs_alarmstyle_gripInset];
     _gripView.frame = CGRectMake(inset, (h - d) / 2.0, d, d);
     _gripView.layer.cornerRadius = d / 2.0;
 
@@ -146,7 +151,7 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
     _gripGradient.cornerRadius = d / 2.0;
     [self axs_alarmstyle_layoutArcs:d];
 
-    CGFloat sq = d * 0.32;
+    CGFloat sq = d * 0.46;
     _squareView.frame = CGRectMake((d - sq) / 2.0, (d - sq) / 2.0, sq, sq);
     _squareView.layer.cornerRadius = sq * 0.15;
 
@@ -175,19 +180,20 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
     CABasicAnimation *anim = [CABasicAnimation animationWithKeyPath:@"position.x"];
     anim.fromValue = @(-labelWidth);
     anim.toValue = @(labelWidth);
-    anim.duration = 1.8;
+    anim.duration = 2.2;
     anim.repeatCount = HUGE_VALF;
     anim.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
     [_highlightMask addAnimation:anim forKey:@"axs_shimmer"];
 }
 
-// 按压态：整体圆形握钮放大（不外加外圈）。拖动期间保持放大，松手 / 结束后才复位。
+// 按压态：整体圆形握钮放大（不外加外圈）。松开态约 53pt，按住约 63pt（≈1.18）；
+// 拖动期间保持放大，松手 / 结束后才复位。
 - (void)axs_alarmstyle_setPressed:(BOOL)pressed {
     if (_pressed == pressed) return;
     _pressed = pressed;
     [UIView animateWithDuration:0.15 delay:0.0 options:UIViewAnimationOptionCurveEaseOut animations:^{
         if (pressed) {
-            self.gripView.transform = CGAffineTransformMakeScale(1.08, 1.08);
+            self.gripView.transform = CGAffineTransformMakeScale(1.18, 1.18);
         } else {
             self.gripView.transform = CGAffineTransformIdentity;
         }
@@ -218,7 +224,7 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
 
 - (void)axs_alarmstyle_handlePan:(UIPanGestureRecognizer *)pan {
     if (_fired) return;
-    CGFloat inset = kAxsGripInset;
+    CGFloat inset = [self axs_alarmstyle_gripInset];
 
     if (pan.state == UIGestureRecognizerStateBegan) {
         _startGripX = CGRectGetMinX(_gripView.frame);
@@ -249,7 +255,7 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
 }
 
 - (void)axs_alarmstyle_animateBack {
-    CGFloat inset = kAxsGripInset;
+    CGFloat inset = [self axs_alarmstyle_gripInset];
     [UIView animateWithDuration:0.25 delay:0.0 options:UIViewAnimationOptionCurveEaseOut animations:^{
         self.gripView.frame = [self axs_alarmstyle_gripFrameForX:inset];
         self.titleLabel.alpha = 1.0;
@@ -264,7 +270,7 @@ static const CGFloat kAxsGripInset = 3.0;  // 握钮与槽外框间距（pt，�
 - (void)axs_alarmstyle_complete {
     _fired = YES;
     [self axs_alarmstyle_setPressed:NO];
-    CGFloat inset = kAxsGripInset;
+    CGFloat inset = [self axs_alarmstyle_gripInset];
     CGFloat endX = inset + _maxTravel;
     [_highlightMask removeAllAnimations];
     [UIView animateWithDuration:0.22 delay:0.0 options:UIViewAnimationOptionCurveEaseOut animations:^{
