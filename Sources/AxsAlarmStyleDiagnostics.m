@@ -163,17 +163,18 @@ static NSString *axs_alarmstyle_signature(NSArray<UIView *> *hits) {
 
         if (!hit) return NO;
 
-        // 强命中：类名匹配的控制器/视图，或同时出现“停止”与“稍后提醒”。
+        // 强命中：类名匹配的控制器/视图，或“停止+稍后提醒”(闹钟) / “停止+重复”(计时器)。
         BOOL strong = NO;
-        BOOL hasStop = NO, hasSnooze = NO;
+        BOOL hasStop = NO, hasSnooze = NO, hasRepeat = NO;
         for (UIView *v in allHits) {
             NSString *cls = NSStringFromClass([v class]);
             NSString *text = axs_alarmstyle_textOf(v);
             if (axs_alarmstyle_classMatches(cls)) strong = YES;
             if ([text containsString:@"停止"] || [text isEqualToString:@"Stop"]) hasStop = YES;
             if ([text containsString:@"稍后提醒"] || [text isEqualToString:@"Snooze"]) hasSnooze = YES;
+            if ([text containsString:@"重复"] || [text isEqualToString:@"Repeat"]) hasRepeat = YES;
         }
-        if (hasStop && hasSnooze) strong = YES;
+        if ((hasStop && hasSnooze) || (hasStop && hasRepeat)) strong = YES;
         if (!strong) return NO;
 
         if ([sig isEqualToString:gLastSignature] && (now - gLastDumpTime) < 3) {

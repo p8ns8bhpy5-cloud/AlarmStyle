@@ -32,7 +32,7 @@
 - (void)axs_alarmstyle_buildSubviews {
     _titleLabel = [[UILabel alloc] init];
     _titleLabel.textColor = [UIColor whiteColor];
-    _titleLabel.font = [UIFont systemFontOfSize:19.0 weight:UIFontWeightSemibold];
+    _titleLabel.font = [UIFont systemFontOfSize:20.0 weight:UIFontWeightSemibold];
     _titleLabel.textAlignment = NSTextAlignmentCenter;
     _titleLabel.userInteractionEnabled = NO;
     [self addSubview:_titleLabel];

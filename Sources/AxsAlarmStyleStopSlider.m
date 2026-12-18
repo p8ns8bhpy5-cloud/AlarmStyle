@@ -46,7 +46,7 @@
     _titleLabel = [[UILabel alloc] init];
     _titleLabel.text = @"滑动以停止";
     _titleLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.55];
-    _titleLabel.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightRegular];
+    _titleLabel.font = [UIFont systemFontOfSize:18.0 weight:UIFontWeightRegular];
     _titleLabel.textAlignment = NSTextAlignmentCenter;
     [self addSubview:_titleLabel];
 }
