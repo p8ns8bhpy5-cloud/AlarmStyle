@@ -9,8 +9,8 @@ static NSArray<NSString *> *axs_alarmstyle_classKeywords(void) {
 
 // 界面文本关键词（闹钟/定时器动作与标题）。
 static NSArray<NSString *> *axs_alarmstyle_textKeywords(void) {
-    return @[@"停止", @"稍后提醒", @"闹钟", @"计时", @"滑动",
-             @"Snooze", @"Stop", @"Alarm", @"Timer"];
+    return @[@"停止", @"稍后提醒", @"重复", @"闹钟", @"计时", @"滑动",
+             @"Snooze", @"Stop", @"Repeat", @"Alarm", @"Timer"];
 }
 
 static NSArray<UIWindow *> *axs_alarmstyle_windows(void) {

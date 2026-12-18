@@ -1,5 +1,6 @@
 #import "AxsAlarmStyleAppearance.h"
 #import "AxsAlarmStyleStopSlider.h"
+#import "AxsAlarmStyleActionButton.h"
 #import "AxsAlarmStyleLog.h"
 #import <objc/runtime.h>
 #import <string.h>
@@ -11,6 +12,12 @@ static NSString *const kAXSButtonClassName = @"CSModalButton";
 static UIView *gAlarmContainer = nil;
 static UIButton *gStopButton = nil;
 static AxsAlarmStyleStopSlider *gSlider = nil;
+
+// 稍后提醒（闹钟）/ 重复（计时器）原生按钮引用与自建胶囊。
+static UIButton *gSnoozeNative = nil;
+static AxsAlarmStyleActionButton *gSnoozeButton = nil;
+static UIButton *gRepeatNative = nil;
+static AxsAlarmStyleActionButton *gRepeatButton = nil;
 
 // ---------- 窗口收集 ----------
 static NSMutableArray<UIView *> *axs_alarmstyle_windows(void) {
@@ -68,14 +75,22 @@ static UIButton *axs_alarmstyle_findButton(UIView *root, NSString *title, NSUInt
 static void axs_alarmstyle_teardown(void) {
     @try {
         [gSlider removeFromSuperview];
+        [gSnoozeButton removeFromSuperview];
+        [gRepeatButton removeFromSuperview];
     } @catch (__unused NSException *e) {
     }
     gSlider = nil;
+    gSnoozeButton = nil;
+    gRepeatButton = nil;
     @try {
         if (gStopButton) gStopButton.hidden = NO;
+        if (gSnoozeNative) gSnoozeNative.hidden = NO;
+        if (gRepeatNative) gRepeatNative.hidden = NO;
     } @catch (__unused NSException *e) {
     }
     gStopButton = nil;
+    gSnoozeNative = nil;
+    gRepeatNative = nil;
     gAlarmContainer = nil;
 }
 
@@ -95,6 +110,27 @@ static BOOL axs_alarmstyle_descendantOfAlarmContainer(UIView *view) {
     return NO;
 }
 
+// 用原生动作按钮代理自建 iOS26 胶囊；原生按钮隐藏，动作仍走原生 sendActions 链路。
+static AxsAlarmStyleActionButton *axs_alarmstyle_buildAction(UIButton *native,
+                                                              NSString *title,
+                                                              UIColor *color,
+                                                              CGRect frame,
+                                                              UIView *host) {
+    AxsAlarmStyleActionButton *button = [AxsAlarmStyleActionButton
+        axs_alarmstyle_buttonWithTitle:title color:color];
+    button.frame = frame;
+    __weak UIButton *weakNative = native;
+    button.axs_alarmstyle_onTap = ^{
+        @try {
+            [weakNative sendActionsForControlEvents:UIControlEventTouchUpInside];
+        } @catch (NSException *e) {
+            axs_alarmstyle_log(@"[APPEAR] action trigger exception: %@ reason=%@", e.class, e.reason);
+        }
+    };
+    [host addSubview:button];
+    return button;
+}
+
 static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
     // 先无条件放行原实现，保证系统行为不受影响。
     if (g_origButtonDidMoveToWindowFn) {
@@ -105,7 +141,9 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
         if (![NSStringFromClass([self class]) isEqualToString:kAXSButtonClassName]) return;
         if (!axs_alarmstyle_descendantOfAlarmContainer((UIView *)self)) return;
         NSString *title = [(UIButton *)self titleForState:UIControlStateNormal];
-        if ([title isEqualToString:@"停止"]) {
+        if ([title isEqualToString:@"停止"] ||
+            [title isEqualToString:@"稍后提醒"] ||
+            [title isEqualToString:@"重复"]) {
             ((UIView *)self).hidden = YES;
         }
     } @catch (NSException *e) {
@@ -131,19 +169,21 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
         }
 
         UIButton *stopButton = axs_alarmstyle_findButton(container, @"停止", 0);
+        UIButton *snoozeButton = axs_alarmstyle_findButton(container, @"稍后提醒", 0);
+        UIButton *repeatButton = axs_alarmstyle_findButton(container, @"重复", 0);
 
-        // 已挂载且仍是同一个容器：保持滑块，不恢复原生按钮、不重建，
-        // 避免某轮视图树遍历没取到按钮就把原生按键放出来造成闪烁。
+        // 已挂载且仍是同一个容器：保持现有外观，不恢复原生按钮、不重建，避免抖动闪烁。
         if (gSlider) {
             if (gAlarmContainer == container) {
                 if (stopButton) gStopButton = stopButton;
+                if (snoozeButton) gSnoozeNative = snoozeButton;
+                if (repeatButton) gRepeatNative = repeatButton;
                 return;
             }
-            // 容器换了：先清理旧挂载再重新挂。
             axs_alarmstyle_teardown();
         }
 
-        // 容器在、停止按钮还没就位：等待下一轮，不改动任何原生按钮可见性。
+        // 停止按钮是挂载主锚点，还没就位则等待下一轮，不动任何原生按钮可见性。
         if (!stopButton) {
             return;
         }
@@ -151,18 +191,21 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
         gAlarmContainer = container;
         gStopButton = stopButton;
 
-        // 同一轮先隐藏原生普通停止按钮，再加自建滑块，避免中间帧露出原生按键。
-        stopButton.hidden = YES;
-
         UIView *host = stopButton.superview ?: container;
-        CGRect hostBounds = host.bounds;
+        CGFloat hostW = CGRectGetWidth(host.bounds);
         CGFloat sideInset = 18.0;
-        CGFloat slotHeight = 64.0;
-        CGFloat centerY = CGRectGetMidY(stopButton.frame);
+        CGFloat buttonW = hostW - sideInset * 2.0;
+        CGFloat buttonH = 64.0;
+        CGFloat gap = 12.0;
+
+        // 滑块 frame：对齐原生停止按钮的垂直中心。
+        CGFloat stopCenterY = CGRectGetMidY(stopButton.frame);
         CGRect sliderFrame = CGRectMake(sideInset,
-                                        centerY - slotHeight / 2.0,
-                                        CGRectGetWidth(hostBounds) - sideInset * 2.0,
-                                        slotHeight);
+                                        stopCenterY - buttonH / 2.0,
+                                        buttonW, buttonH);
+
+        // 隐藏原生普通停止按钮，挂自建滑块。
+        stopButton.hidden = YES;
 
         AxsAlarmStyleStopSlider *slider = [[AxsAlarmStyleStopSlider alloc] initWithFrame:sliderFrame];
         __weak UIButton *weakStop = stopButton;
@@ -177,9 +220,32 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
         [host addSubview:slider];
         gSlider = slider;
 
-        axs_alarmstyle_log(@"[APPEAR] slider attached on container=%@ stop=%@",
+        // 稍后提醒（闹钟）：橙色全宽胶囊，置于滑块上方。
+        if (snoozeButton) {
+            gSnoozeNative = snoozeButton;
+            snoozeButton.hidden = YES;
+            CGRect f = CGRectMake(sideInset,
+                                  CGRectGetMinY(sliderFrame) - buttonH - gap,
+                                  buttonW, buttonH);
+            gSnoozeButton = axs_alarmstyle_buildAction(
+                snoozeButton, @"稍后提醒", [UIColor systemOrangeColor], f, host);
+        }
+
+        // 重复（计时器）：深色全宽胶囊，水平居中、垂直保持原生按钮中心。
+        if (repeatButton) {
+            gRepeatNative = repeatButton;
+            repeatButton.hidden = YES;
+            CGFloat cy = CGRectGetMidY(repeatButton.frame);
+            CGRect f = CGRectMake(sideInset, cy - buttonH / 2.0, buttonW, buttonH);
+            gRepeatButton = axs_alarmstyle_buildAction(
+                repeatButton, @"重复", [UIColor colorWithWhite:1.0 alpha:0.12], f, host);
+        }
+
+        axs_alarmstyle_log(@"[APPEAR] attached container=%@ stop=%@ snooze=%@ repeat=%@",
                            NSStringFromClass([container class]),
-                           NSStringFromClass([stopButton class]));
+                           stopButton ? NSStringFromClass([stopButton class]) : @"-",
+                           snoozeButton ? @"yes" : @"no",
+                           repeatButton ? @"yes" : @"no");
     } @catch (NSException *e) {
         axs_alarmstyle_log(@"[APPEAR] refresh exception: %@ reason=%@", e.class, e.reason);
     }
