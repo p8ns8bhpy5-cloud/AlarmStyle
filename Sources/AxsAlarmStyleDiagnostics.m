@@ -29,10 +29,27 @@ static NSArray<UIWindow *> *axs_alarmstyle_windows(void) {
     return out;
 }
 
+static void axs_alarmstyle_collectLabelText(UIView *view, NSMutableString *out) {
+    if (!view) return;
+    @try {
+        if ([view isKindOfClass:[UILabel class]]) {
+            NSString *t = [(UILabel *)view text];
+            if (t.length) [out appendString:t];
+        }
+        for (UIView *sub in view.subviews) axs_alarmstyle_collectLabelText(sub, out);
+    } @catch (__unused NSException *e) {
+    }
+}
+
 static NSString *axs_alarmstyle_textOf(UIView *v) {
     if ([v isKindOfClass:[UILabel class]]) return [(UILabel *)v text];
     if ([v isKindOfClass:[UIButton class]]) {
-        return [(UIButton *)v titleForState:UIControlStateNormal];
+        NSString *t = [(UIButton *)v titleForState:UIControlStateNormal];
+        if (t.length) return t;
+        // 部分原生按钮用子级 UIButtonLabel 设置文本，自身 title 为空，需递归取子级。
+        NSMutableString *child = [NSMutableString string];
+        axs_alarmstyle_collectLabelText(v, child);
+        return child.length ? [child copy] : nil;
     }
     return nil;
 }
@@ -163,18 +180,14 @@ static NSString *axs_alarmstyle_signature(NSArray<UIView *> *hits) {
 
         if (!hit) return NO;
 
-        // 强命中：类名匹配的控制器/视图，或“停止+稍后提醒”(闹钟) / “停止+重复”(计时器)。
+        // 强命中：类名匹配，或出现任一动作/标题文本（停止/稍后提醒/重复/滑动以停止/闹钟/计时器）。
         BOOL strong = NO;
-        BOOL hasStop = NO, hasSnooze = NO, hasRepeat = NO;
         for (UIView *v in allHits) {
             NSString *cls = NSStringFromClass([v class]);
-            NSString *text = axs_alarmstyle_textOf(v);
             if (axs_alarmstyle_classMatches(cls)) strong = YES;
-            if ([text containsString:@"停止"] || [text isEqualToString:@"Stop"]) hasStop = YES;
-            if ([text containsString:@"稍后提醒"] || [text isEqualToString:@"Snooze"]) hasSnooze = YES;
-            if ([text containsString:@"重复"] || [text isEqualToString:@"Repeat"]) hasRepeat = YES;
+            NSString *text = axs_alarmstyle_textOf(v);
+            if (text.length) strong = YES;
         }
-        if ((hasStop && hasSnooze) || (hasStop && hasRepeat)) strong = YES;
         if (!strong) return NO;
 
         if ([sig isEqualToString:gLastSignature] && (now - gLastDumpTime) < 3) {

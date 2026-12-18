@@ -1,9 +1,11 @@
 #import "AxsAlarmStyleStopSlider.h"
+#import <QuartzCore/QuartzCore.h>
 
 @interface AxsAlarmStyleStopSlider ()
 @property (nonatomic, strong) UIView *slotView;
 @property (nonatomic, strong) UIView *gripView;
 @property (nonatomic, strong) UIView *gripGlow;
+@property (nonatomic, strong) CAGradientLayer *glowGradient;
 @property (nonatomic, strong) UIView *squareView;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, assign) CGFloat startGripX;
@@ -32,7 +34,14 @@
     [self addSubview:_slotView];
 
     _gripGlow = [[UIView alloc] init];
-    _gripGlow.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.16];
+    _gripGlow.backgroundColor = [UIColor colorWithRed:1.0 green:0.58 blue:0.10 alpha:0.14];
+    _glowGradient = [CAGradientLayer layer];
+    _glowGradient.colors = @[(id)[UIColor colorWithRed:1.0 green:0.62 blue:0.16 alpha:0.35].CGColor,
+                             (id)[UIColor colorWithRed:1.0 green:0.58 blue:0.10 alpha:0.0].CGColor];
+    _glowGradient.locations = @[@0.0, @1.0];
+    _glowGradient.startPoint = CGPointMake(0.5, 0.0);
+    _glowGradient.endPoint = CGPointMake(0.5, 1.0);
+    [_gripGlow.layer addSublayer:_glowGradient];
     [self addSubview:_gripGlow];
 
     _gripView = [[UIView alloc] init];
@@ -45,8 +54,8 @@
 
     _titleLabel = [[UILabel alloc] init];
     _titleLabel.text = @"滑动以停止";
-    _titleLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.55];
-    _titleLabel.font = [UIFont systemFontOfSize:18.0 weight:UIFontWeightRegular];
+    _titleLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.60];
+    _titleLabel.font = [UIFont systemFontOfSize:19.0 weight:UIFontWeightRegular];
     _titleLabel.textAlignment = NSTextAlignmentCenter;
     [self addSubview:_titleLabel];
 }
@@ -67,6 +76,8 @@
     CGFloat inset = 4.0;
     _gripGlow.frame = CGRectMake(inset - 3.0, (h - d - 6.0) / 2.0, d + 6.0, d + 6.0);
     _gripGlow.layer.cornerRadius = (d + 6.0) / 2.0;
+    _glowGradient.frame = _gripGlow.bounds;
+    _glowGradient.cornerRadius = _gripGlow.layer.cornerRadius;
 
     _gripView.frame = CGRectMake(inset, (h - d) / 2.0, d, d);
     _gripView.layer.cornerRadius = d / 2.0;
