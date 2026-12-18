@@ -1,8 +1,6 @@
-//
 //  AxsAlarmStyleMain.xm
-//  闹钟样式：闹钟 / 定时器到点全屏 iOS26 滑动样式。
-//  首版为诊断定位构建：只遍历窗口 dump 闹钟/定时器全屏的真实结构、控件与
-//  按钮 action，不改动原生界面、不劫持原生动作链路。
+//  闹钟样式：闹钟 / 定时器到点全屏，仅重做“稍后提醒”点击胶囊与“滑动以停止”滑块；
+//  背景、时间、标题保持原生不变。轮询幂等挂载外观，动作复用原生链路，不重写转发。
 //
 //  目标环境：iOS 17.0，NathanLR 半越狱 + ElleKit，仅注入 SpringBoard。
 //  Logos internal generator：%hook 走 method_setImplementation 纯 runtime 替换，
@@ -17,6 +15,7 @@
 #import "AxsAlarmStyleConfig.h"
 #import "AxsAlarmStyleLog.h"
 #import "AxsAlarmStyleDiagnostics.h"
+#import "AxsAlarmStyleAppearance.h"
 
 // C 级早期标记：dylib 一旦被注入并执行 ctor 就落盘。
 // respring 后若该文件存在而 AlarmStyle.log 缺失，说明已注入但日志写入异常；
@@ -36,6 +35,7 @@ static void axs_alarmstyle_pollOnce(void) {
         if (![[AxsAlarmStyleConfig axs_alarmstyle_shared] axs_alarmstyle_isEnabled]) {
             return;
         }
+        [AxsAlarmStyleAppearance axs_alarmstyle_refresh];
         [AxsAlarmStyleDiagnostics axs_alarmstyle_dumpIfAlarmOrTimerScreen];
     } @catch (NSException *e) {
         axs_alarmstyle_log(@"[POLL] exception: %@ reason=%@", e.class, e.reason);
