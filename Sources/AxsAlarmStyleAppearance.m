@@ -59,11 +59,10 @@ static NSString *axs_alarmstyle_buttonTitle(UIButton *b) {
     return child.length ? [child copy] : nil;
 }
 
-// 递归找指定文案的按钮。
+// 递归找指定文案的按钮（不限制按钮类名，兼容闹钟/计时器不同按钮实现）。
 static UIButton *axs_alarmstyle_findButton(UIView *root, NSString *title, NSUInteger depth) {
     if (!root || depth > 12) return nil;
-    if ([root isKindOfClass:[UIButton class]] &&
-        [NSStringFromClass([root class]) isEqualToString:kAXSButtonClassName]) {
+    if ([root isKindOfClass:[UIButton class]]) {
         if ([axs_alarmstyle_buttonTitle((UIButton *)root) isEqualToString:title]) {
             return (UIButton *)root;
         }
@@ -147,12 +146,12 @@ static UIView *axs_alarmstyle_buildTitleRow(NSString *text, CGFloat width, UIVie
     UIView *wrap = [[UIView alloc] init];
     wrap.frame = CGRectMake(0.0, 0.0, width, 34.0);
 
-    // 闹钟 / 计时器标题统一用铃铛+表盘图标（SF Symbol alarm）。
+    // 闹钟 / 计时器标题统一用填充铃铛表盘图标（SF Symbol alarm.fill）。
     UIImageSymbolConfiguration *cfg =
         [UIImageSymbolConfiguration configurationWithPointSize:22.0
                                                         weight:UIImageSymbolWeightSemibold];
     UIImageView *icon = [[UIImageView alloc]
-        initWithImage:[UIImage systemImageNamed:@"alarm" withConfiguration:cfg]];
+        initWithImage:[UIImage systemImageNamed:@"alarm.fill" withConfiguration:cfg]];
     icon.tintColor = [UIColor colorWithWhite:1.0 alpha:0.85];
     icon.contentMode = UIViewContentModeScaleAspectFit;
 
@@ -216,9 +215,16 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
             return;
         }
 
-        UIButton *snoozeButton = axs_alarmstyle_findButton(host, @"稍后提醒", 0);
-        UIButton *repeatButton = axs_alarmstyle_findButton(host, @"重复", 0);
-        UILabel *titleLabel = axs_alarmstyle_findTitleLabel(host, 0);
+        // 主动作与标题跨全部窗口查找，避免停止按钮与其分属不同父视图。
+        UIButton *snoozeButton = nil;
+        UIButton *repeatButton = nil;
+        UILabel *titleLabel = nil;
+        for (UIView *win in axs_alarmstyle_windows()) {
+            if (win.isHidden) continue;
+            if (!snoozeButton) snoozeButton = axs_alarmstyle_findButton(win, @"稍后提醒", 0);
+            if (!repeatButton) repeatButton = axs_alarmstyle_findButton(win, @"重复", 0);
+            if (!titleLabel) titleLabel = axs_alarmstyle_findTitleLabel(win, 0);
+        }
 
         // 已挂载且宿主未变：保持现有外观，不恢复原生按钮、不重建，避免抖动闪烁。
         if (gSlider) {
@@ -239,9 +245,9 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
         CGFloat hostH = CGRectGetHeight(host.bounds);
         CGFloat sideInset = 20.0;
         CGFloat buttonW = hostW - sideInset * 2.0;
-        CGFloat buttonH = 70.0;
-        CGFloat gap = 12.0;
-        CGFloat bottomMargin = 20.0;
+        CGFloat buttonH = 76.0;
+        CGFloat gap = 14.0;
+        CGFloat bottomMargin = 30.0;
 
         // 滑块（停止）贴底。
         CGRect sliderFrame = CGRectMake(sideInset,
