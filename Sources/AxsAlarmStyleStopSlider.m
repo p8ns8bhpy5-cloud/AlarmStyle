@@ -1,14 +1,14 @@
 #import "AxsAlarmStyleStopSlider.h"
 #import <QuartzCore/QuartzCore.h>
 #import "AxsAlarmStyleLog.h"
+#import "AxsAlarmStylePaths.h"
 
 @interface AxsAlarmStyleStopSlider ()
 @property (nonatomic, strong) UIView *slotView;
 @property (nonatomic, strong) UIView *gripHolder;
 @property (nonatomic, strong) UIView *gripView;
-@property (nonatomic, strong) CAGradientLayer *gripGradient;
-@property (nonatomic, strong) CAGradientLayer *gripTopGlow;
-@property (nonatomic, strong) UIView *squareView;
+@property (nonatomic, strong) UIImageView *gripBaseView;
+@property (nonatomic, strong) UIImageView *gripGlowView;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UILabel *titleHighlight;
 @property (nonatomic, strong) CAGradientLayer *highlightMask;
@@ -17,6 +17,15 @@
 @property (nonatomic, assign) BOOL fired;
 @property (nonatomic, assign) BOOL pressed;
 @end
+
+// 从资源目录按文件名加载握钮图片（路径加载，不依赖 asset bundle）。
+static UIImage *axs_alarmstyle_gripImage(NSString *name) {
+    NSString *path = axs_alarmstyle_resourcePath(
+        [NSString stringWithFormat:@"/Library/AxsAlarmStyle/%@", name]);
+    NSData *data = [NSData dataWithContentsOfFile:path];
+    if (!data) return nil;
+    return [UIImage imageWithData:data scale:[UIScreen mainScreen].scale];
+}
 
 @implementation AxsAlarmStyleStopSlider
 
@@ -47,39 +56,19 @@
     _gripView = [[UIView alloc] init];
     _gripView.backgroundColor = [UIColor clearColor];
     _gripView.clipsToBounds = YES;
-    // 细外圈描边。
-    _gripView.layer.borderWidth = 1.0;
-    _gripView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.10].CGColor;
     [_gripHolder addSubview:_gripView];
 
-    // 圆底径向渐变：中心偏亮深灰，向四周过渡到近黑（对照参考图纯底圆）。
-    _gripGradient = [CAGradientLayer layer];
-    _gripGradient.type = kCAGradientLayerRadial;
-    _gripGradient.colors = @[
-        (id)[UIColor colorWithRed:0.157 green:0.157 blue:0.157 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:0.078 green:0.078 blue:0.082 alpha:1.0].CGColor,
-    ];
-    _gripGradient.locations = @[@0.0, @1.0];
-    _gripGradient.startPoint = CGPointMake(0.5, 0.5);
-    _gripGradient.endPoint = CGPointMake(1.0, 1.0);
-    [_gripView.layer addSublayer:_gripGradient];
+    // 握钮底图：深黑圆底 + 居中白圆角方块（参考图合成，外围透明）。
+    _gripBaseView = [[UIImageView alloc] initWithImage:axs_alarmstyle_gripImage(@"gripBase.png")];
+    _gripBaseView.contentMode = UIViewContentModeScaleAspectFit;
+    _gripBaseView.userInteractionEnabled = NO;
+    [_gripView addSubview:_gripBaseView];
 
-    // 顶部暖棕映射光：沿上半圆顶边一道柔光，向下约 30% 淡出，下半圆保持深底。
-    // 由 gripView clipsToBounds 裁成圆形，不另画描边弧线。
-    _gripTopGlow = [CAGradientLayer layer];
-    _gripTopGlow.colors = @[
-        (id)[UIColor colorWithRed:0.400 green:0.312 blue:0.216 alpha:0.70].CGColor,
-        (id)[UIColor colorWithRed:0.400 green:0.312 blue:0.216 alpha:0.0].CGColor,
-        (id)[UIColor colorWithRed:0.400 green:0.312 blue:0.216 alpha:0.0].CGColor,
-    ];
-    _gripTopGlow.locations = @[@0.0, @0.30, @1.0];
-    _gripTopGlow.startPoint = CGPointMake(0.5, 0.0);
-    _gripTopGlow.endPoint = CGPointMake(0.5, 1.0);
-    [_gripView.layer addSublayer:_gripTopGlow];
-
-    _squareView = [[UIView alloc] init];
-    _squareView.backgroundColor = [UIColor whiteColor];
-    [_gripView addSubview:_squareView];
+    // 顶部暖棕拱光层，叠在底图之上。
+    _gripGlowView = [[UIImageView alloc] initWithImage:axs_alarmstyle_gripImage(@"gripGlow.png")];
+    _gripGlowView.contentMode = UIViewContentModeScaleAspectFit;
+    _gripGlowView.userInteractionEnabled = NO;
+    [_gripView addSubview:_gripGlowView];
 
     _titleLabel = [[UILabel alloc] init];
     _titleLabel.text = @"滑动以停止";
@@ -111,8 +100,8 @@
 }
 
 - (CGFloat)axs_alarmstyle_gripDiameter {
-    // 握钮直径为槽高的 0.964，上下各留约 1.5pt 贴边居中；方块为圆内一体图标，随圆缩放。
-    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.964);
+    // 握钮直径为槽高的 0.952，上下各留约 2pt 贴边居中；方块为圆内一体图标，随圆缩放。
+    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.952);
 }
 
 - (CGFloat)axs_alarmstyle_gripInset {
@@ -134,14 +123,8 @@
     _gripView.frame = _gripHolder.bounds;
     _gripView.layer.cornerRadius = d / 2.0;
 
-    _gripGradient.frame = _gripView.bounds;
-    _gripGradient.cornerRadius = d / 2.0;
-    _gripTopGlow.frame = _gripView.bounds;
-    _gripTopGlow.cornerRadius = d / 2.0;
-
-    CGFloat sq = d * 0.33;
-    _squareView.frame = CGRectMake((d - sq) / 2.0, (d - sq) / 2.0, sq, sq);
-    _squareView.layer.cornerRadius = sq * 0.16;
+    _gripBaseView.frame = _gripView.bounds;
+    _gripGlowView.frame = _gripView.bounds;
 
     // 提示文字在槽内水平 + 垂直居中（整槽居中，与上方胶囊/标题居中对齐）。
     CGFloat lineH = [_titleLabel.font lineHeight];
@@ -158,12 +141,13 @@
     static BOOL axsLoggedGeometry = NO;
     if (!axsLoggedGeometry) {
         axsLoggedGeometry = YES;
-        axs_alarmstyle_log(@"[SLIDER] bounds=%@ d=%.1f holder=%@ grip=%@ gripBounds=%@ square=%@",
+        axs_alarmstyle_log(@"[SLIDER] bounds=%@ d=%.1f holder=%@ grip=%@ gripBounds=%@ base=%@ glow=%@",
             NSStringFromCGRect(self.bounds), d,
             NSStringFromCGRect(_gripHolder.frame),
             NSStringFromCGRect(_gripView.frame),
             NSStringFromCGRect(_gripView.bounds),
-            NSStringFromCGRect(_squareView.frame));
+            NSStringFromCGRect(_gripBaseView.frame),
+            NSStringFromCGRect(_gripGlowView.frame));
     }
 }
 
