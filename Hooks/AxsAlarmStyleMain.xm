@@ -12,7 +12,6 @@
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #import <time.h>
-#import "AxsAlarmStyleConfig.h"
 #import "AxsAlarmStyleAppearance.h"
 
 // C 级早期标记：dylib 一旦被注入并执行 ctor 就落盘；该文件存在即说明已被加载。
@@ -28,9 +27,6 @@ static NSTimer *axs_alarmstyle_pollTimer = nil;
 
 static void axs_alarmstyle_pollOnce(void) {
     @try {
-        if (![[AxsAlarmStyleConfig axs_alarmstyle_shared] axs_alarmstyle_isEnabled]) {
-            return;
-        }
         [AxsAlarmStyleAppearance axs_alarmstyle_refresh];
     } @catch (__unused NSException *e) {
     }
@@ -59,7 +55,6 @@ static void axs_alarmstyle_installPolling(void) {
 %ctor {
     @autoreleasepool {
         axs_alarmstyle_touchCtorMarker();
-        [AxsAlarmStyleConfig axs_alarmstyle_shared];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
             axs_alarmstyle_installPolling();

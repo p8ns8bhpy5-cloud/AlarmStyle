@@ -6,9 +6,8 @@
 
 - rootless Tweak：NathanLR 半越狱，iOS 17.0，ElleKit / Substrate 兼容注入
 - 注入进程：仅 `com.apple.springboard`（`AxsAlarmStyle.plist`）
-- 偏好域：`com.axs.alarmstyle`
 - 纯 runtime：`method_setImplementation` 替换，不链 CydiaSubstrate / libellekit
-- 不写运行日志、不做视图树诊断 dump，常驻仅保留必要的挂载轮询
+- 不写运行日志、不做视图树诊断 dump，无偏好面板；常驻仅保留必要的挂载轮询
 
 ## 行为
 
@@ -26,5 +25,4 @@
 - `Sources/AxsAlarmStyleAppearance`：宿主定位、原生按钮隐藏、自建胶囊 / 标题行 / 滑块挂载
 - `Sources/AxsAlarmStyleStopSlider`：“滑动以停止”滑块（槽底、圆形握钮、白方块、提示文字与扫光）
 - `Sources/AxsAlarmStyleActionButton`：橙色胶囊动作按钮
-- `Sources/AxsAlarmStyleConfig`：启用开关偏好读取
 - `Hooks/AxsAlarmStyleMain.xm`：入口 + 主线程轮询
