@@ -34,7 +34,7 @@
 
 - (void)axs_alarmstyle_buildSubviews {
     _slotView = [[UIView alloc] init];
-    _slotView.backgroundColor = [UIColor colorWithRed:0.180 green:0.180 blue:0.185 alpha:1.0];
+    _slotView.backgroundColor = [UIColor colorWithRed:0.145 green:0.145 blue:0.150 alpha:1.0];
     _slotView.userInteractionEnabled = NO;
     [self addSubview:_slotView];
 
