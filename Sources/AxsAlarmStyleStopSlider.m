@@ -32,7 +32,7 @@
     [self addSubview:_slotView];
 
     _gripGlow = [[UIView alloc] init];
-    _gripGlow.backgroundColor = [UIColor colorWithRed:1.0 green:0.62 blue:0.12 alpha:0.25];
+    _gripGlow.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.16];
     [self addSubview:_gripGlow];
 
     _gripView = [[UIView alloc] init];
@@ -75,7 +75,10 @@
     _squareView.frame = CGRectMake((d - sq) / 2.0, (d - sq) / 2.0, sq, sq);
     _squareView.layer.cornerRadius = sq * 0.18;
 
-    _titleLabel.frame = self.bounds;
+    // 提示文字固定在握钮右侧区域内居中，握钮滑动时不跟随移动。
+    CGFloat labelX = inset + d + 10.0;
+    CGFloat labelW = MAX(0.0, w - labelX - inset);
+    _titleLabel.frame = CGRectMake(labelX, 0.0, labelW, h);
 
     _maxTravel = MAX(0.0, w - d - inset * 2.0);
     if (!_fired) {

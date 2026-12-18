@@ -45,7 +45,8 @@ static void axs_alarmstyle_pollOnce(void) {
 static void axs_alarmstyle_installPolling(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (axs_alarmstyle_pollTimer) return;
-        axs_alarmstyle_pollTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 repeats:YES block:^(NSTimer *_) {
+        [AxsAlarmStyleAppearance axs_alarmstyle_installButtonHooks];
+        axs_alarmstyle_pollTimer = [NSTimer scheduledTimerWithTimeInterval:0.25 repeats:YES block:^(NSTimer *_) {
             axs_alarmstyle_pollOnce();
         }];
         axs_alarmstyle_log(@"[BOOT] polling timer installed");
