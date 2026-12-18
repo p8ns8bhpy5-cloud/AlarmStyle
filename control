@@ -1,0 +1,11 @@
+Package: com.axs.alarmstyle
+Name: 闹钟样式
+Version: 5.2.0
+Architecture: iphoneos-arm64
+Description: 闹钟与定时器全屏 iOS26 滑动样式
+Maintainer: Axs
+Author: Axs
+Section: Axs-Tweaks
+Depends: mobilesubstrate (>= 0.9.5000) | ellekit (>= 0.1)
+Icon: https://axs66.github.io/pro/icon/alarmstyle.png
+Sileodepiction: https://axs66.github.io/pro/sileodepiction/alarmstyle/js.json
