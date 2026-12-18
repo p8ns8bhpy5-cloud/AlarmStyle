@@ -100,8 +100,8 @@ static UIImage *axs_alarmstyle_gripImage(NSString *name) {
 }
 
 - (CGFloat)axs_alarmstyle_gripDiameter {
-    // 握钮直径为槽高的 0.947，上下各留约 2.2pt 贴边居中；方块为圆内一体图标，随圆缩放。
-    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.947);
+    // 握钮直径比外框（槽高）大 1.5pt，四周各探出约 0.75pt；方块为圆内一体图标，随圆缩放。
+    return MAX(28.0, CGRectGetHeight(self.bounds) + 1.5);
 }
 
 - (CGFloat)axs_alarmstyle_gripInset {
@@ -170,12 +170,21 @@ static UIImage *axs_alarmstyle_gripImage(NSString *name) {
     [_highlightMask addAnimation:anim forKey:@"axs_shimmer"];
 }
 
+// 按压态缩放比：按住时握钮直径比外框（槽高）大 1.5pt，以松开态直径换算缩放系数。
+- (CGFloat)axs_alarmstyle_pressedScale {
+    CGFloat h = CGRectGetHeight(self.bounds);
+    CGFloat d = [self axs_alarmstyle_gripDiameter];
+    CGFloat pressedD = h + 1.5;
+    return d > 0.0 ? pressedD / d : 1.0;
+}
+
 // 按压态：整体圆形握钮以圆心为锚点向外扩散放大（anchorPoint 中心），弹簧丝滑过渡。
-// 松开态约 53pt，按住约 62pt（≈1.16）；拖动期间保持放大，松手 / 结束后才复位。
+// 按住态直径比外框大 1.5pt；拖动期间保持放大，松手 / 结束后才复位。
 - (void)axs_alarmstyle_setPressed:(BOOL)pressed {
     if (_pressed == pressed) return;
     _pressed = pressed;
     _gripView.layer.anchorPoint = CGPointMake(0.5, 0.5);
+    CGFloat scale = [self axs_alarmstyle_pressedScale];
     [UIView animateWithDuration:0.35
                           delay:0.0
          usingSpringWithDamping:0.55
@@ -183,7 +192,7 @@ static UIImage *axs_alarmstyle_gripImage(NSString *name) {
                         options:0
                      animations:^{
         if (pressed) {
-            self.gripView.transform = CGAffineTransformMakeScale(1.16, 1.16);
+            self.gripView.transform = CGAffineTransformMakeScale(scale, scale);
         } else {
             self.gripView.transform = CGAffineTransformIdentity;
         }
