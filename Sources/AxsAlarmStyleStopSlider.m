@@ -111,8 +111,8 @@
 }
 
 - (CGFloat)axs_alarmstyle_gripDiameter {
-    // 握钮直径为槽高的 0.88（松开态约 70pt / 槽 83pt），上下窄留白居中；方块为圆内一体图标，随圆缩放。
-    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.88);
+    // 握钮直径为槽高的 0.93，上下各留约 3pt 贴边居中；方块为圆内一体图标，随圆缩放。
+    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.93);
 }
 
 - (CGFloat)axs_alarmstyle_gripInset {

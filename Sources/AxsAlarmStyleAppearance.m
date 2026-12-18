@@ -296,8 +296,8 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
         gSlider = slider;
 
         // 主动作胶囊：稍后提醒（闹钟）/ 重复（计时器）互斥，统一橙色，置于滑块上方。
-        // 橙色对齐原版截图 RGB(247,148,61)，不用随环境漂移的 systemOrange。
-        UIColor *axsOrange = [UIColor colorWithRed:0.969 green:0.580 blue:0.239 alpha:1.0];
+        // 橙色对齐并排对比图原机 RGB(254,141,28)：更饱和偏红橙，蓝分量压到很低，不用随环境漂移的 systemOrange。
+        UIColor *axsOrange = [UIColor colorWithRed:0.996 green:0.553 blue:0.110 alpha:1.0];
         UIButton *activeNative = snoozeButton ?: repeatButton;
         NSString *activeTitle = snoozeButton ? @"稍后提醒" : @"重复";
         if (activeNative) {
