@@ -20,6 +20,12 @@
 3. 到点全屏出现后，分别点一次“停止”“稍后提醒”；
 4. 取回 `/var/mobile/Library/AlarmStyle.log` 回传。
 
+### 零注入排查（三个文件分工）
+
+- `/var/mobile/Library/AlarmStyle.install.log`：postinst 安装时写入，记录 dylib / plist 在传统目录 `DynamicLibraries/` 与真机扫描目录 `TweakInject/` 是否就位（不依赖注入）。
+- `/var/mobile/Library/AlarmStyle.ctor`：dylib 被加载执行 ctor 时落盘。respring 后存在＝已注入；不存在＝未注入。
+- `/var/mobile/Library/AlarmStyle.log`：运行诊断日志。若 `.ctor` 存在而 `.log` 缺失，是日志写入异常；两者都没有，是注入目录 / 过滤器问题。
+
 ## 模块
 
 - `Sources/AxsAlarmStyleLog`：落盘日志（带轮转）

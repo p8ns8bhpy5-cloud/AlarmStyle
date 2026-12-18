@@ -1,0 +1,71 @@
+#!/bin/sh
+# AlarmStyle（闹钟样式）安装后脚本。
+# 本插件只注入 SpringBoard（诊断轮询 + 后续 iOS26 样式），不涉及守护进程。
+# 故意不 killall SpringBoard：Sileo 安装完成后手动注销一次即可加载新 dylib。
+# 任何一步失败都不阻塞安装（最后 exit 0）。
+#
+# 安装布局（与同机 iPhone13/iOS17/NathanLR+ElleKit 验证过的普通 SB tweak 一致）：
+#   deb 实体只放在传统目录
+#     /var/jb/Library/MobileSubstrate/DynamicLibraries/
+#   NathanLR/ElleKit 真机实际扫描的是
+#     /var/jb/usr/lib/TweakInject/
+#   本脚本在安装后把同一份 dylib + filter 复制到 TweakInject；
+#   为什么不直接打进 deb：data.tar 硬编码 TweakInject 深层文件会因缺多层父目录
+#   条目导致 dpkg 解压报 “unable to create ... No such file or directory”，包停在
+#   unpacked。运行时复制不经过 dpkg 文件清单，可安全处理目录不存在 / 目录为符号链接。
+# 历史教训：卸载残留前先确认 TweakInject 是否为符号链接，绝不 rm 其它插件文件。
+
+# 定位越狱根目录（rootless 通常为 /var/jb；兼容个别环境直接挂根）。
+JBROOT=""
+for c in /var/jb ""; do
+    if [ -d "$c/Library/MobileSubstrate/DynamicLibraries" ] || [ -d "$c/usr/lib/TweakInject" ]; then
+        JBROOT="$c"
+        break
+    fi
+done
+
+if [ -n "$JBROOT" ]; then
+    DL="$JBROOT/Library/MobileSubstrate/DynamicLibraries"
+    TI="$JBROOT/usr/lib/TweakInject"
+
+    # 1) 传统目录权限归一（deb 实体文件所在）。
+    chmod 0755 "$DL/AxsAlarmStyle.dylib" 2>/dev/null || true
+    chmod 0644 "$DL/AxsAlarmStyle.plist" 2>/dev/null || true
+
+    # 2) 复制到 TweakInject（真机实际扫描目录）。
+    if [ -d "$DL" ]; then
+        mkdir -p "$TI" 2>/dev/null || true
+        if [ -d "$TI" ]; then
+            for f in "$DL/AxsAlarmStyle.dylib" "$DL/AxsAlarmStyle.plist"; do
+                [ -f "$f" ] || continue
+                cp -f "$f" "$TI/" 2>/dev/null || true
+                case "$(basename "$f")" in
+                    AxsAlarmStyle.dylib) chmod 0755 "$TI/AxsAlarmStyle.dylib" 2>/dev/null || true ;;
+                    *.plist)             chmod 0644 "$TI/AxsAlarmStyle.plist" 2>/dev/null || true ;;
+                esac
+            done
+        fi
+    fi
+fi
+
+# 3) 写安装日志，记录各路径是否就位，便于零注入排查。
+INSTALL_LOG="/var/mobile/Library/AlarmStyle.install.log"
+{
+    echo "===== AlarmStyle postinst $(date) ====="
+    echo "JBROOT=[$JBROOT]"
+    echo "DL=$JBROOT/Library/MobileSubstrate/DynamicLibraries"
+    echo "TI=$JBROOT/usr/lib/TweakInject"
+    for p in "$JBROOT/Library/MobileSubstrate/DynamicLibraries/AxsAlarmStyle.dylib" \
+             "$JBROOT/Library/MobileSubstrate/DynamicLibraries/AxsAlarmStyle.plist" \
+             "$JBROOT/usr/lib/TweakInject/AxsAlarmStyle.dylib" \
+             "$JBROOT/usr/lib/TweakInject/AxsAlarmStyle.plist"; do
+        if [ -e "$p" ]; then
+            echo "OK   $p ($(stat -f%z "$p" 2>/dev/null || stat -c%s "$p" 2>/dev/null) bytes)"
+        else
+            echo "MISS $p"
+        fi
+    done
+} >> "$INSTALL_LOG" 2>/dev/null || true
+chmod 0666 "$INSTALL_LOG" 2>/dev/null || true
+
+exit 0
