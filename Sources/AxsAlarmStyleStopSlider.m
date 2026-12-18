@@ -61,7 +61,7 @@
     ];
     _gripGradient.locations = @[@0.0, @1.0];
     _gripGradient.startPoint = CGPointMake(0.5, 0.5);
-    _gripGradient.endPoint = CGPointMake(0.5, 1.0);
+    _gripGradient.endPoint = CGPointMake(1.0, 1.0);
     [_gripView.layer addSublayer:_gripGradient];
 
     // 顶部暖棕映射光：沿上半圆顶边一道柔光，向下约 30% 淡出，下半圆保持深底。
@@ -84,7 +84,7 @@
     _titleLabel = [[UILabel alloc] init];
     _titleLabel.text = @"滑动以停止";
     _titleLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.30];
-    _titleLabel.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightRegular];
+    _titleLabel.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightSemibold];
     _titleLabel.textAlignment = NSTextAlignmentCenter;
     [self addSubview:_titleLabel];
 
@@ -111,8 +111,8 @@
 }
 
 - (CGFloat)axs_alarmstyle_gripDiameter {
-    // 握钮直径为槽高的 0.72（松开态约 60pt / 槽 83pt），四周留白居中；方块为圆内一体图标，随圆缩放。
-    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.72);
+    // 握钮直径为槽高的 0.88（松开态约 70pt / 槽 83pt），上下窄留白居中；方块为圆内一体图标，随圆缩放。
+    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.88);
 }
 
 - (CGFloat)axs_alarmstyle_gripInset {
@@ -179,8 +179,8 @@
     [_highlightMask removeAllAnimations];
     CAKeyframeAnimation *anim = [CAKeyframeAnimation animationWithKeyPath:@"position.x"];
     anim.values = @[@(-labelWidth), @(labelWidth), @(labelWidth)];
-    anim.keyTimes = @[@0.0, @0.88, @1.0];
-    anim.duration = 2.6;
+    anim.keyTimes = @[@0.0, @0.92, @1.0];
+    anim.duration = 3.6;
     anim.repeatCount = HUGE_VALF;
     anim.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
     [_highlightMask addAnimation:anim forKey:@"axs_shimmer"];
@@ -245,7 +245,7 @@
     _gripHolder.frame = [self axs_alarmstyle_gripFrameForX:x];
 
     CGFloat progress = _maxTravel > 0 ? (x - inset) / _maxTravel : 0.0;
-    CGFloat fade = MAX(0.0, 1.0 - progress * 1.6);
+    CGFloat fade = MAX(0.0, 1.0 - progress);
     _titleLabel.alpha = fade;
     _titleHighlight.alpha = fade;
     if (self.axs_alarmstyle_onDrag) self.axs_alarmstyle_onDrag(progress);
