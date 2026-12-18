@@ -261,14 +261,15 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
         CGFloat hostH = CGRectGetHeight(host.bounds);
         CGFloat sideInset = 19.0;
         CGFloat buttonW = hostW - sideInset * 2.0;
-        CGFloat buttonH = 86.0;
+        CGFloat buttonH = 61.0;   // 橙色胶囊高（对齐原版）
+        CGFloat slotH = 52.0;      // 滑块槽高（比胶囊略扁，对齐原版）
         CGFloat gap = 14.0;
-        CGFloat bottomMargin = 52.0;
+        CGFloat bottomMargin = 72.0;
 
         // 滑块（停止）贴底。
         CGRect sliderFrame = CGRectMake(sideInset,
-                                        hostH - bottomMargin - buttonH,
-                                        buttonW, buttonH);
+                                        hostH - bottomMargin - slotH,
+                                        buttonW, slotH);
 
         stopButton.hidden = YES;
 
@@ -282,10 +283,16 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
                 axs_alarmstyle_log(@"[APPEAR] stop trigger exception: %@ reason=%@", e.class, e.reason);
             }
         };
+        // 拖动滑杆时，上方“稍后提醒 / 重复”胶囊随进度变暗；回弹后恢复。
+        slider.axs_alarmstyle_onDrag = ^(CGFloat progress) {
+            gActiveButton.alpha = 1.0 - progress * 0.55;
+        };
         [host addSubview:slider];
         gSlider = slider;
 
         // 主动作胶囊：稍后提醒（闹钟）/ 重复（计时器）互斥，统一橙色，置于滑块上方。
+        // 橙色对齐原版 iOS26 鲜橙（约 RGB 255,149,28），不用随环境漂移的 systemOrange。
+        UIColor *axsOrange = [UIColor colorWithRed:1.0 green:0.585 blue:0.11 alpha:1.0];
         UIButton *activeNative = snoozeButton ?: repeatButton;
         NSString *activeTitle = snoozeButton ? @"稍后提醒" : @"重复";
         if (activeNative) {
@@ -295,7 +302,7 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
                                             CGRectGetMinY(sliderFrame) - gap - buttonH,
                                             buttonW, buttonH);
             gActiveButton = axs_alarmstyle_buildAction(
-                activeNative, activeTitle, [UIColor systemOrangeColor], activeFrame, host);
+                activeNative, activeTitle, axsOrange, activeFrame, host);
         }
 
         // 标题行（图标 + 闹钟/计时器）置于主动作胶囊上方约 8pt；隐藏原生标题标签。

@@ -11,6 +11,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// 拖到终点并完成时回调一次。
 @property (nonatomic, copy, nullable) void (^axs_alarmstyle_onStop)(void);
 
+/// 拖动进度回调（progress 0~1），上层据此让上方胶囊随拖动变暗。
+@property (nonatomic, copy, nullable) void (^axs_alarmstyle_onDrag)(CGFloat progress);
+
 /// 回弹到起点。
 - (void)axs_alarmstyle_reset;
 
