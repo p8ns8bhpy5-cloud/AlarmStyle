@@ -1,6 +1,9 @@
 #import "AxsAlarmStyleStopSlider.h"
 #import <QuartzCore/QuartzCore.h>
 
+static const CGFloat kAxsGripInset = 1.0;   // 握钮与槽外框间距（pt）
+static const CGFloat kAxsLabelGap = 10.0;  // 握钮右侧到文字的间距
+
 @interface AxsAlarmStyleStopSlider ()
 @property (nonatomic, strong) UIView *slotView;
 @property (nonatomic, strong) UIView *gripView;
@@ -34,7 +37,8 @@
     [self addSubview:_slotView];
 
     _gripView = [[UIView alloc] init];
-    _gripView.backgroundColor = [UIColor colorWithWhite:0.18 alpha:1.0];
+    // 暖调深灰圆底（顶部受橙色胶囊反光影响偏暖），非冷中性灰。
+    _gripView.backgroundColor = [UIColor colorWithRed:0.17 green:0.155 blue:0.14 alpha:1.0];
     [self addSubview:_gripView];
 
     // 顶部橙黄高光弧线（上方橙色胶囊投下的反光），只在顶部一段，不做整圈填充/描边。
@@ -56,14 +60,15 @@
 
     _titleLabel = [[UILabel alloc] init];
     _titleLabel.text = @"滑动以停止";
-    _titleLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.60];
-    _titleLabel.font = [UIFont systemFontOfSize:19.0 weight:UIFontWeightRegular];
+    _titleLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.62];
+    _titleLabel.font = [UIFont systemFontOfSize:18.0 weight:UIFontWeightRegular];
     _titleLabel.textAlignment = NSTextAlignmentCenter;
     [self addSubview:_titleLabel];
 }
 
 - (CGFloat)axs_alarmstyle_gripDiameter {
-    return MAX(28.0, CGRectGetHeight(self.bounds) - 12.0);
+    // 握钮直径贴近槽高，上下各留约 1pt 间距。
+    return MAX(28.0, CGRectGetHeight(self.bounds) - 2.0);
 }
 
 - (void)axs_alarmstyle_layoutArcs:(CGFloat)d {
@@ -92,7 +97,7 @@
     _slotView.frame = self.bounds;
     _slotView.layer.cornerRadius = h / 2.0;
 
-    CGFloat inset = 6.0;
+    CGFloat inset = kAxsGripInset;
     _gripView.frame = CGRectMake(inset, (h - d) / 2.0, d, d);
     _gripView.layer.cornerRadius = d / 2.0;
     [self axs_alarmstyle_layoutArcs:d];
@@ -101,10 +106,11 @@
     _squareView.frame = CGRectMake((d - sq) / 2.0, (d - sq) / 2.0, sq, sq);
     _squareView.layer.cornerRadius = sq * 0.15;
 
-    // 提示文字固定在握钮右侧区域内居中，握钮滑动时不跟随移动。
-    CGFloat labelX = inset + d + 10.0;
+    // 提示文字固定在握钮右侧剩余区域内，水平 + 垂直居中，握钮滑动时不跟随。
+    CGFloat labelX = inset + d + kAxsLabelGap;
     CGFloat labelW = MAX(0.0, w - labelX - inset);
-    _titleLabel.frame = CGRectMake(labelX, 0.0, labelW, h);
+    CGFloat lineH = [_titleLabel.font lineHeight];
+    _titleLabel.frame = CGRectMake(labelX, (h - lineH) / 2.0, labelW, lineH);
 
     _maxTravel = MAX(0.0, w - d - inset * 2.0);
     if (!_fired) {
@@ -120,7 +126,7 @@
 
 - (void)axs_alarmstyle_handlePan:(UIPanGestureRecognizer *)pan {
     if (_fired) return;
-    CGFloat inset = 6.0;
+    CGFloat inset = kAxsGripInset;
 
     if (pan.state == UIGestureRecognizerStateBegan) {
         _startGripX = CGRectGetMinX(_gripView.frame);
@@ -146,7 +152,7 @@
 }
 
 - (void)axs_alarmstyle_animateBack {
-    CGFloat inset = 6.0;
+    CGFloat inset = kAxsGripInset;
     [UIView animateWithDuration:0.25 delay:0.0 options:UIViewAnimationOptionCurveEaseOut animations:^{
         self.gripView.frame = [self axs_alarmstyle_gripFrameForX:inset];
         self.titleLabel.alpha = 1.0;
@@ -155,7 +161,7 @@
 
 - (void)axs_alarmstyle_complete {
     _fired = YES;
-    CGFloat inset = 6.0;
+    CGFloat inset = kAxsGripInset;
     CGFloat endX = inset + _maxTravel;
     [UIView animateWithDuration:0.22 delay:0.0 options:UIViewAnimationOptionCurveEaseOut animations:^{
         self.gripView.frame = [self axs_alarmstyle_gripFrameForX:endX];
