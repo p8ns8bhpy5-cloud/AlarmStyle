@@ -100,8 +100,8 @@ static UIImage *axs_alarmstyle_gripImage(NSString *name) {
 }
 
 - (CGFloat)axs_alarmstyle_gripDiameter {
-    // 握钮直径为槽高的 0.952，上下各留约 2pt 贴边居中；方块为圆内一体图标，随圆缩放。
-    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.952);
+    // 握钮直径为槽高的 0.947，上下各留约 2.2pt 贴边居中；方块为圆内一体图标，随圆缩放。
+    return MAX(28.0, CGRectGetHeight(self.bounds) * 0.947);
 }
 
 - (CGFloat)axs_alarmstyle_gripInset {
