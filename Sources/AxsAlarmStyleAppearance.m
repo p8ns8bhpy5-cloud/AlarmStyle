@@ -1,7 +1,6 @@
 #import "AxsAlarmStyleAppearance.h"
 #import "AxsAlarmStyleStopSlider.h"
 #import "AxsAlarmStyleActionButton.h"
-#import "AxsAlarmStyleLog.h"
 #import <objc/runtime.h>
 #import <string.h>
 
@@ -148,8 +147,7 @@ static AxsAlarmStyleActionButton *axs_alarmstyle_buildAction(UIButton *native,
     button.axs_alarmstyle_onTap = ^{
         @try {
             [weakNative sendActionsForControlEvents:UIControlEventTouchUpInside];
-        } @catch (NSException *e) {
-            axs_alarmstyle_log(@"[APPEAR] action trigger exception: %@ reason=%@", e.class, e.reason);
+        } @catch (__unused NSException *e) {
         }
     };
     [host addSubview:button];
@@ -205,8 +203,7 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
         if ([title isEqualToString:@"停止"]) {
             ((UIView *)self).hidden = YES;
         }
-    } @catch (NSException *e) {
-        axs_alarmstyle_log(@"[APPEAR] button hook exception: %@ reason=%@", e.class, e.reason);
+    } @catch (__unused NSException *e) {
     }
 }
 
@@ -282,8 +279,7 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
             @try {
                 // 复用原生停止按钮的原生点击链路，不重写动作转发。
                 [weakStop sendActionsForControlEvents:UIControlEventTouchUpInside];
-            } @catch (NSException *e) {
-                axs_alarmstyle_log(@"[APPEAR] stop trigger exception: %@ reason=%@", e.class, e.reason);
+            } @catch (__unused NSException *e) {
             }
         };
         // 拖动滑杆时，上方胶囊与标题行（图标+闹钟/计时器）随进度线性淡出，到终点全暗不可见；回弹后恢复。
@@ -308,10 +304,6 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
                                             buttonW, buttonH);
             gActiveButton = axs_alarmstyle_buildAction(
                 activeNative, activeTitle, axsOrange, activeFrame, host);
-            axs_alarmstyle_log(@"[APPEAR] active btn bg=%@ alpha=%.2f frame=%@ nativeHidden=%d nativeBg=%@ nativeFrame=%@",
-                gActiveButton.backgroundColor.description, gActiveButton.alpha,
-                NSStringFromCGRect(gActiveButton.frame), activeNative.hidden,
-                activeNative.backgroundColor.description, NSStringFromCGRect(activeNative.frame));
         }
 
         // 标题行（图标 + 闹钟/计时器）置于主动作胶囊上方约 8pt；隐藏原生标题标签。
@@ -325,16 +317,7 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
             gTitleView = axs_alarmstyle_buildTitleRow(titleText, buttonW, host);
             gTitleView.frame = CGRectMake(sideInset, titleMinY, buttonW, 34.0);
         }
-
-        axs_alarmstyle_log(@"[APPEAR] attached host=%@ bounds=%@ stop=%@ active=%@(%@) title=%@",
-                           NSStringFromClass([host class]),
-                           NSStringFromCGRect(host.bounds),
-                           stopButton ? NSStringFromClass([stopButton class]) : @"-",
-                           activeNative ? @"yes" : @"no",
-                           activeTitle,
-                           titleLabel ? @"yes" : @"no");
-    } @catch (NSException *e) {
-        axs_alarmstyle_log(@"[APPEAR] refresh exception: %@ reason=%@", e.class, e.reason);
+    } @catch (__unused NSException *e) {
     }
 }
 
@@ -345,22 +328,18 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
         SEL sel = NSSelectorFromString(@"didMoveToWindow");
         Method m = cls ? class_getInstanceMethod(cls, sel) : NULL;
         if (!m) {
-            axs_alarmstyle_log(@"[APPEAR] button hook: method not found");
             return;
         }
         unsigned argc = method_getNumberOfArguments(m);
         const char *enc = method_getTypeEncoding(m) ?: "";
         if (argc != 2 || strncmp(enc, "v@:", 3) != 0) {
-            axs_alarmstyle_log(@"[APPEAR] button hook: signature skip argc=%u enc=%s", argc, enc);
             return;
         }
         g_origButtonDidMoveToWindow = method_getImplementation(m);
         g_origButtonDidMoveToWindowFn = (void (*)(id, SEL))g_origButtonDidMoveToWindow;
         method_setImplementation(m, (IMP)axs_alarmstyle_buttonDidMoveToWindow);
         g_buttonHookInstalled = YES;
-        axs_alarmstyle_log(@"[APPEAR] button didMoveToWindow hook installed");
-    } @catch (NSException *e) {
-        axs_alarmstyle_log(@"[APPEAR] button hook install exception: %@ reason=%@", e.class, e.reason);
+    } @catch (__unused NSException *e) {
     }
 }
 

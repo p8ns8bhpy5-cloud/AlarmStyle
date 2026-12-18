@@ -1,6 +1,5 @@
 #import "AxsAlarmStyleStopSlider.h"
 #import <QuartzCore/QuartzCore.h>
-#import "AxsAlarmStyleLog.h"
 
 @interface AxsAlarmStyleStopSlider ()
 @property (nonatomic, strong) UIView *slotView;
@@ -153,17 +152,6 @@
     _maxTravel = MAX(0.0, w - d - inset * 2.0);
     if (!_fired) {
         _gripHolder.frame = [self axs_alarmstyle_gripFrameForX:inset];
-    }
-
-    static BOOL axsLoggedGeometry = NO;
-    if (!axsLoggedGeometry) {
-        axsLoggedGeometry = YES;
-        axs_alarmstyle_log(@"[SLIDER] bounds=%@ d=%.1f holder=%@ grip=%@ gripBounds=%@ square=%@",
-            NSStringFromCGRect(self.bounds), d,
-            NSStringFromCGRect(_gripHolder.frame),
-            NSStringFromCGRect(_gripView.frame),
-            NSStringFromCGRect(_gripView.bounds),
-            NSStringFromCGRect(_squareView.frame));
     }
 }
 
