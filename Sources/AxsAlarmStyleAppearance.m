@@ -263,7 +263,7 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
         CGFloat buttonW = hostW - sideInset * 2.0;
         CGFloat buttonH = 76.0;
         CGFloat gap = 16.0;
-        CGFloat bottomMargin = 30.0;
+        CGFloat bottomMargin = 52.0;
 
         // 滑块（停止）贴底。
         CGRect sliderFrame = CGRectMake(sideInset,

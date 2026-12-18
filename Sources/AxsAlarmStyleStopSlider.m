@@ -4,7 +4,8 @@
 @interface AxsAlarmStyleStopSlider ()
 @property (nonatomic, strong) UIView *slotView;
 @property (nonatomic, strong) UIView *gripView;
-@property (nonatomic, strong) CAGradientLayer *gripHighlight;
+@property (nonatomic, strong) CAShapeLayer *gripArc;
+@property (nonatomic, strong) CAShapeLayer *gripArcGlow;
 @property (nonatomic, strong) UIView *squareView;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, assign) CGFloat startGripX;
@@ -33,18 +34,21 @@
     [self addSubview:_slotView];
 
     _gripView = [[UIView alloc] init];
-    _gripView.backgroundColor = [UIColor colorWithWhite:0.16 alpha:1.0];
-    _gripView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.14].CGColor;
-    _gripView.layer.borderWidth = 1.0;
-    // 握钮顶部橙黄高光（上方橙色胶囊投下的反光），只覆盖顶部、不做整圈外描边。
-    _gripHighlight = [CAGradientLayer layer];
-    _gripHighlight.colors = @[(id)[UIColor colorWithRed:1.0 green:0.66 blue:0.20 alpha:0.45].CGColor,
-                               (id)[UIColor colorWithRed:1.0 green:0.58 blue:0.10 alpha:0.0].CGColor];
-    _gripHighlight.locations = @[@0.0, @1.0];
-    _gripHighlight.startPoint = CGPointMake(0.5, 0.0);
-    _gripHighlight.endPoint = CGPointMake(0.5, 1.0);
-    [_gripView.layer addSublayer:_gripHighlight];
+    _gripView.backgroundColor = [UIColor colorWithWhite:0.18 alpha:1.0];
     [self addSubview:_gripView];
+
+    // 顶部橙黄高光弧线（上方橙色胶囊投下的反光），只在顶部一段，不做整圈填充/描边。
+    _gripArcGlow = [CAShapeLayer layer];
+    _gripArcGlow.strokeColor = [UIColor colorWithRed:1.0 green:0.60 blue:0.18 alpha:0.25].CGColor;
+    _gripArcGlow.lineWidth = 6.0;
+    _gripArcGlow.lineCap = kCALineCapRound;
+    [_gripView.layer addSublayer:_gripArcGlow];
+
+    _gripArc = [CAShapeLayer layer];
+    _gripArc.strokeColor = [UIColor colorWithRed:1.0 green:0.66 blue:0.22 alpha:0.9].CGColor;
+    _gripArc.lineWidth = 2.4;
+    _gripArc.lineCap = kCALineCapRound;
+    [_gripView.layer addSublayer:_gripArc];
 
     _squareView = [[UIView alloc] init];
     _squareView.backgroundColor = [UIColor whiteColor];
@@ -62,6 +66,23 @@
     return MAX(28.0, CGRectGetHeight(self.bounds) - 12.0);
 }
 
+- (void)axs_alarmstyle_layoutArcs:(CGFloat)d {
+    CGFloat r = d / 2.0 - 3.0;
+    CGPoint center = CGPointMake(d / 2.0, d / 2.0);
+    // 顶部弧：从左上方 212° 经顶部到右上方 328°。
+    CGFloat start = M_PI * 1.18;
+    CGFloat end = M_PI * 1.82;
+    UIBezierPath *path = [UIBezierPath bezierPathWithArcCenter:center
+                                                        radius:r
+                                                    startAngle:start
+                                                      endAngle:end
+                                                     clockwise:YES];
+    _gripArc.path = path.CGPath;
+    _gripArcGlow.path = path.CGPath;
+    _gripArc.frame = CGRectMake(0, 0, d, d);
+    _gripArcGlow.frame = CGRectMake(0, 0, d, d);
+}
+
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGFloat h = CGRectGetHeight(self.bounds);
@@ -74,12 +95,11 @@
     CGFloat inset = 6.0;
     _gripView.frame = CGRectMake(inset, (h - d) / 2.0, d, d);
     _gripView.layer.cornerRadius = d / 2.0;
-    _gripHighlight.frame = _gripView.bounds;
-    _gripHighlight.cornerRadius = d / 2.0;
+    [self axs_alarmstyle_layoutArcs:d];
 
     CGFloat sq = d * 0.32;
     _squareView.frame = CGRectMake((d - sq) / 2.0, (d - sq) / 2.0, sq, sq);
-    _squareView.layer.cornerRadius = sq * 0.18;
+    _squareView.layer.cornerRadius = sq * 0.15;
 
     // 提示文字固定在握钮右侧区域内居中，握钮滑动时不跟随移动。
     CGFloat labelX = inset + d + 10.0;
