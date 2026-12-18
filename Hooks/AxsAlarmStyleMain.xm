@@ -20,6 +20,9 @@
 // C 级早期标记：dylib 一旦被注入并执行 ctor 就落盘。
 // respring 后若该文件存在而 AlarmStyle.log 缺失，说明已注入但日志写入异常；
 // 两者都没有，则说明 dylib 未被注入（目录/过滤器问题）。
+// 构建版本：写进 [CTOR] 日志，真机凭此确认加载的是最新 dylib。
+#define AXS_ALARMSTYLE_BUILD @"v24"
+
 static void axs_alarmstyle_touchCtorMarker(void) {
     FILE *m = fopen("/var/mobile/Library/AlarmStyle.ctor", "w");
     if (m) {
@@ -68,7 +71,7 @@ static void axs_alarmstyle_installPolling(void) {
     @autoreleasepool {
         axs_alarmstyle_touchCtorMarker();
         [AxsAlarmStyleConfig axs_alarmstyle_shared];
-        axs_alarmstyle_log(@"[CTOR] AlarmStyle injected (diagnostic build)");
+        axs_alarmstyle_log(@"[CTOR] AlarmStyle injected build=%@", AXS_ALARMSTYLE_BUILD);
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
             axs_alarmstyle_installPolling();
