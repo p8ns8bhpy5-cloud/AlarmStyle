@@ -1,8 +1,10 @@
 #import "AxsAlarmStyleStopSlider.h"
+#import <QuartzCore/QuartzCore.h>
 
 @interface AxsAlarmStyleStopSlider ()
 @property (nonatomic, strong) UIView *slotView;
 @property (nonatomic, strong) UIView *gripView;
+@property (nonatomic, strong) CAGradientLayer *gripHighlight;
 @property (nonatomic, strong) UIView *squareView;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, assign) CGFloat startGripX;
@@ -26,7 +28,7 @@
 
 - (void)axs_alarmstyle_buildSubviews {
     _slotView = [[UIView alloc] init];
-    _slotView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.10];
+    _slotView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
     _slotView.userInteractionEnabled = NO;
     [self addSubview:_slotView];
 
@@ -34,6 +36,14 @@
     _gripView.backgroundColor = [UIColor colorWithWhite:0.16 alpha:1.0];
     _gripView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.14].CGColor;
     _gripView.layer.borderWidth = 1.0;
+    // 握钮顶部橙黄高光（上方橙色胶囊投下的反光），只覆盖顶部、不做整圈外描边。
+    _gripHighlight = [CAGradientLayer layer];
+    _gripHighlight.colors = @[(id)[UIColor colorWithRed:1.0 green:0.66 blue:0.20 alpha:0.45].CGColor,
+                               (id)[UIColor colorWithRed:1.0 green:0.58 blue:0.10 alpha:0.0].CGColor];
+    _gripHighlight.locations = @[@0.0, @1.0];
+    _gripHighlight.startPoint = CGPointMake(0.5, 0.0);
+    _gripHighlight.endPoint = CGPointMake(0.5, 1.0);
+    [_gripView.layer addSublayer:_gripHighlight];
     [self addSubview:_gripView];
 
     _squareView = [[UIView alloc] init];
@@ -64,6 +74,8 @@
     CGFloat inset = 6.0;
     _gripView.frame = CGRectMake(inset, (h - d) / 2.0, d, d);
     _gripView.layer.cornerRadius = d / 2.0;
+    _gripHighlight.frame = _gripView.bounds;
+    _gripHighlight.cornerRadius = d / 2.0;
 
     CGFloat sq = d * 0.32;
     _squareView.frame = CGRectMake((d - sq) / 2.0, (d - sq) / 2.0, sq, sq);

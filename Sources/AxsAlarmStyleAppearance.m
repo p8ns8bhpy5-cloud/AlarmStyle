@@ -59,6 +59,21 @@ static NSString *axs_alarmstyle_buttonTitle(UIButton *b) {
     return child.length ? [child copy] : nil;
 }
 
+// 从按钮向上回溯，取第一个全屏视图（宽≥300、高≥600）作为挂载宿主；
+// 避免停止按钮位于内层小容器时，按小容器高度贴底导致按钮组整体偏上。
+static UIView *axs_alarmstyle_fullscreenAncestor(UIView *v) {
+    UIView *p = v;
+    UIView *fallback = v;
+    while (p) {
+        CGFloat w = CGRectGetWidth(p.bounds);
+        CGFloat h = CGRectGetHeight(p.bounds);
+        if (w >= 300.0 && h >= 600.0) return p;
+        fallback = p;
+        p = p.superview;
+    }
+    return fallback;
+}
+
 // 递归找指定文案的按钮（不限制按钮类名，兼容闹钟/计时器不同按钮实现）。
 static UIButton *axs_alarmstyle_findButton(UIView *root, NSString *title, NSUInteger depth) {
     if (!root || depth > 12) return nil;
@@ -146,12 +161,13 @@ static UIView *axs_alarmstyle_buildTitleRow(NSString *text, CGFloat width, UIVie
     UIView *wrap = [[UIView alloc] init];
     wrap.frame = CGRectMake(0.0, 0.0, width, 34.0);
 
-    // 闹钟 / 计时器标题统一用填充铃铛表盘图标（SF Symbol alarm.fill）。
+    // 闹钟用铃铛表盘，计时器用计时表盘。
+    NSString *symbol = [text containsString:@"计时"] ? @"timer" : @"alarm.fill";
     UIImageSymbolConfiguration *cfg =
         [UIImageSymbolConfiguration configurationWithPointSize:22.0
                                                         weight:UIImageSymbolWeightSemibold];
     UIImageView *icon = [[UIImageView alloc]
-        initWithImage:[UIImage systemImageNamed:@"alarm.fill" withConfiguration:cfg]];
+        initWithImage:[UIImage systemImageNamed:symbol withConfiguration:cfg]];
     icon.tintColor = [UIColor colorWithWhite:1.0 alpha:0.85];
     icon.contentMode = UIViewContentModeScaleAspectFit;
 
@@ -204,7 +220,7 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
             if (win.isHidden) continue;
             stopButton = axs_alarmstyle_findButton(win, @"停止", 0);
             if (stopButton) {
-                host = stopButton.superview ?: win;
+                host = axs_alarmstyle_fullscreenAncestor(stopButton) ?: win;
                 break;
             }
         }
@@ -243,10 +259,10 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
 
         CGFloat hostW = CGRectGetWidth(host.bounds);
         CGFloat hostH = CGRectGetHeight(host.bounds);
-        CGFloat sideInset = 20.0;
+        CGFloat sideInset = 16.0;
         CGFloat buttonW = hostW - sideInset * 2.0;
         CGFloat buttonH = 76.0;
-        CGFloat gap = 14.0;
+        CGFloat gap = 16.0;
         CGFloat bottomMargin = 30.0;
 
         // 滑块（停止）贴底。
@@ -294,8 +310,9 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
             gTitleView.frame = CGRectMake(sideInset, titleMinY, buttonW, 34.0);
         }
 
-        axs_alarmstyle_log(@"[APPEAR] attached host=%@ stop=%@ active=%@(%@) title=%@",
+        axs_alarmstyle_log(@"[APPEAR] attached host=%@ bounds=%@ stop=%@ active=%@(%@) title=%@",
                            NSStringFromClass([host class]),
+                           NSStringFromCGRect(host.bounds),
                            stopButton ? NSStringFromClass([stopButton class]) : @"-",
                            activeNative ? @"yes" : @"no",
                            activeTitle,
