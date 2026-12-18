@@ -285,9 +285,11 @@ static void axs_alarmstyle_buttonDidMoveToWindow(id self, SEL _cmd) {
                 axs_alarmstyle_log(@"[APPEAR] stop trigger exception: %@ reason=%@", e.class, e.reason);
             }
         };
-        // 拖动滑杆时，上方“稍后提醒 / 重复”胶囊随进度线性淡出，到终点全暗不可见；回弹后恢复。
+        // 拖动滑杆时，上方胶囊与标题行（图标+闹钟/计时器）随进度线性淡出，到终点全暗不可见；回弹后恢复。
         slider.axs_alarmstyle_onDrag = ^(CGFloat progress) {
-            gActiveButton.alpha = MAX(0.0, 1.0 - progress);
+            CGFloat alpha = MAX(0.0, 1.0 - progress);
+            gActiveButton.alpha = alpha;
+            gTitleView.alpha = alpha;
         };
         [host addSubview:slider];
         gSlider = slider;
